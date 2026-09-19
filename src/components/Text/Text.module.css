@@ -14,9 +14,11 @@
   margin: 0;
   padding: 0;
 
-  /* Beats the global `* { font-family: "DM Sans" }` in App.css on specificity
-     (class vs universal). The editor's `font: inherit` picks all four up, so the
-     textarea always matches the text it replaces. */
+  /* Set per element rather than inherited: --fontFamily is the instance's font
+     set resolving this element's stored family (see utils/methods/fonts.js), so
+     it can differ from the panel/UI face on --wb-font. The editor's
+     `font: inherit` picks all four up, so the textarea always matches the text
+     it replaces. */
   font-family: var(--fontFamily);
   font-size: var(--fontSize);
   font-weight: var(--fontWeight);

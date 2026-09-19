@@ -53,6 +53,7 @@ React 19 + Vite. No state library, no router, CSS Modules. The guiding rule: **U
 
 ```jsx
 import { Whiteboard, defineElement, boxFrame } from "react-whiteboard-kit"; // (packaging pending; today: import from src)
+import "react-whiteboard-kit/style.css";  // required — the JS does not inject styles
 
 // A custom element type — a plain component plus a definition, no engine edits.
 // `boxFrame` gives a box-shaped element its position, size, rotation and the
@@ -116,6 +117,8 @@ const FONTS = [...SYSTEM_FONTS, "Inter", { family: "Lora", fallback: "serif" }];
 ```
 
 An element naming a family you no longer declare still renders as itself rather than being rewritten, because saved content outlives a font list. The panel and toolbar face is `--wb-font`, overridable through `theme`.
+
+**Styles ship as a separate stylesheet**, imported once anywhere in your app. Nothing is injected at runtime, so you control when it loads and your own rules can override it afterwards — and it needs no `unsafe-inline` in your CSP. Forget the import and the canvas renders unpositioned; it will tell you so in the console.
 
 `theme` overrides `--wb-*` design tokens (`accent`, `surface`, `grid`, `panel-bg`, `panel-fg`) that cascade to the panels and canvas — or set the same variables via `style`/CSS. Keyboard shortcuts are scoped to the focused instance, so several whiteboards coexist on one page.
 

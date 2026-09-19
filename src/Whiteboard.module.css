@@ -23,6 +23,13 @@
   --wb-panel-fg: #e8e8e8;
   --wb-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
+  /* Presence marker, not a style. The stylesheet ships as a SEPARATE file the
+     consumer imports, and forgetting it leaves every element unpositioned —
+     which reads as an engine bug rather than a missing import. Whiteboard.jsx
+     reads this on mount and says so if it's absent. Nothing else sets it, so
+     it can't be faked by a theme token that happens to be defined. */
+  --wb-stylesheet: 1;
+
   position: relative;
   width: 100%;
   height: 100%;

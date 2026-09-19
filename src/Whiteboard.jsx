@@ -162,6 +162,23 @@ export default function Whiteboard({ defaultContent = [], content, onChange, ele
 
   useShortcuts(registry, rootRef, activeTool, setActiveTool, commands);
 
+  // The stylesheet is a separate file (see the CSS delivery note in CLAUDE.md):
+  // the built JS does NOT import it, deliberately, so the host controls when it
+  // loads and can override it afterwards. The cost is that forgetting the import
+  // produces a canvas with no positioning at all — every element stacked at the
+  // top-left — which looks like a broken engine rather than a missing line. Say
+  // so, with the line to add.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof getComputedStyle !== "function") return;
+    if (getComputedStyle(root).getPropertyValue("--wb-stylesheet")) return;
+
+    console.error(
+      "[react-whiteboard-kit] Stylesheet not loaded — the canvas will render unpositioned.\n" +
+      '  Add:  import "react-whiteboard-kit/style.css"'
+    );
+  }, []);
+
   // Focus the instance so its shortcuts fire here — but not when the user is
   // engaging a control that needs its own focus (panel inputs, the in-canvas text
   // editor), which would otherwise steal the caret. Buttons don't keep focus, so
