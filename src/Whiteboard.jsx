@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPointerSession } from './utils/hooks/usePointer';
+import { FontsProvider } from './utils/hooks/useFonts';
+import { createFontSet, SYSTEM_FONTS } from './utils/methods/fonts';
 import styles from './Whiteboard.module.css';
 import { createRegistry, BUILTIN_ELEMENTS } from './elements';
 import { RegistryProvider } from './elements/RegistryContext';
@@ -30,6 +32,10 @@ const SELECTION_TOOLS = ['select', 'move'];
 // of a whiteboard with no custom types at all.
 const NO_ELEMENTS = [];
 
+// Default `fonts`, hoisted for the same reason as NO_ELEMENTS: it's a useMemo
+// dependency, and an inline default would miss the memo on every render.
+const DEFAULT_FONTS = SYSTEM_FONTS;
+
 // The embeddable whiteboard — the engine's public entry point.
 //
 //   defaultContent   initial elements for UNCONTROLLED use: the canvas owns its
@@ -49,6 +55,12 @@ const NO_ELEMENTS = [];
 //                    any other, and an inline `[myType]` literal is a new array
 //                    every render, which rebuilds the registry (and changes the
 //                    context value under every panel) on every frame of a drag.
+//   fonts            which typefaces the text picker offers, e.g.
+//                    [...SYSTEM_FONTS, "Inter"]. The engine LOADS NOTHING —
+//                    declaring a family only tells the picker it exists; putting
+//                    the face on the page stays the host's job. Defaults to
+//                    system families, which need no network. Pass a STABLE array,
+//                    same rule as `elements`.
 //   theme            optional token overrides, e.g. { accent: "#e11", surface:
 //                    "#0b0b12" }. Each key maps to the `--wb-<key>` CSS variable
 //                    on the root (a full `--wb-…` key is passed through as-is);
@@ -70,7 +82,7 @@ function themeVars(theme) {
   return out;
 }
 
-export default function Whiteboard({ defaultContent = [], content, onChange, elements = NO_ELEMENTS, theme, className, style }) {
+export default function Whiteboard({ defaultContent = [], content, onChange, elements = NO_ELEMENTS, fonts = DEFAULT_FONTS, theme, className, style }) {
   const boardRef = useRef(null);
   // The focusable instance root. Keyboard shortcuts attach here (not window), so
   // two whiteboards on a page don't share key handling — only the focused one
@@ -80,6 +92,10 @@ export default function Whiteboard({ defaultContent = [], content, onChange, ele
   // Built-ins + the consumer's custom types. Rebuilt only when `elements` changes
   // IDENTITY — see the prop note above on keeping it stable.
   const registry = useMemo(() => createRegistry([...BUILTIN_ELEMENTS, ...elements]), [elements]);
+
+  // The families this instance offers, resolved to CSS stacks once. Read from
+  // context by the Properties picker and the Text element.
+  const fontSet = useMemo(() => createFontSet(fonts), [fonts]);
 
   const [activeTool, setActiveTool] = useState("select");
 
@@ -163,6 +179,7 @@ export default function Whiteboard({ defaultContent = [], content, onChange, ele
 
   return (
     <RegistryProvider value={registry}>
+      <FontsProvider value={fontSet}>
       <div
         ref={rootRef}
         tabIndex={-1}
@@ -216,6 +233,7 @@ export default function Whiteboard({ defaultContent = [], content, onChange, ele
           />
         </div>
       </div>
+      </FontsProvider>
     </RegistryProvider>
   )
 }

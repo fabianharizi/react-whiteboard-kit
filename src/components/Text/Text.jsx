@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 import styles from "./Text.module.css"
-import { fontStack } from "../../utils/methods/fonts"
+import { useFonts } from "../../utils/hooks/useFonts"
 
 // `frame` is the engine-computed positioning bag (see boxFrame): --x/--y/
 // --width/--height/--rotation plus data-uuid / data-selected. Text spreads it
@@ -24,15 +24,17 @@ export default function Text({
   editing,
   frame
 }){
+  // Which families exist is per-instance (the host declares them), so the CSS
+  // stack can't be resolved from a module-level table.
+  const fonts = useFonts()
 
   const p = {
     content: "Lorem ipsum dolor sit amet",
     horizontal: "left",
     vertical: "top",
-    // Defaults match what the app rendered before font control existed (App.css
-    // puts DM Sans on everything at the browser's default size), so elements
-    // created earlier look identical.
-    fontFamily: "DM Sans",
+    // No fontFamily default here on purpose: an element that names none should
+    // render in whatever this instance's FIRST declared family is, which only
+    // the font set knows. `stack(undefined)` answers that.
     fontSize: 16,
     fontWeight: "400",
     fontStyle: "normal",
@@ -69,7 +71,7 @@ export default function Text({
         "--height": (height > 10) ? height + "px" : "min-content",
         "--horizontal": p.horizontal,
         "--vertical": VERTICAL[p.vertical] ?? "start",
-        "--fontFamily": fontStack(p.fontFamily),
+        "--fontFamily": fonts.stack(p.fontFamily),
         "--fontSize": p.fontSize + "px",
         "--fontWeight": p.fontWeight,
         "--fontStyle": p.fontStyle,

@@ -1,5 +1,5 @@
 import './App.css'
-import { Whiteboard } from './index'
+import { Whiteboard, SYSTEM_FONTS } from './index'
 import sticky from './elements/sticky'
 
 // The demo host: a full-viewport page that mounts one <Whiteboard>. This is the
@@ -14,6 +14,21 @@ import sticky from './elements/sticky'
 // the instance registry, so a fresh array each render would rebuild it every
 // frame. This is the pattern a consumer should copy — hoist it, or useMemo it.
 const ELEMENTS = [sticky];
+
+// The families index.html actually loads, declared so the text picker offers
+// them. THIS IS THE HOST'S JOB and the split is deliberate: the <link> puts the
+// faces on the page, this tells the engine they exist. The engine itself loads
+// nothing, so a consumer who deletes both still gets a working picker over the
+// system families. `fonts` is a dependency like `elements`, so it's hoisted too.
+const FONTS = [
+  ...SYSTEM_FONTS,
+  { family: "DM Sans", fallback: "sans-serif" },
+  { family: "Inter", fallback: "sans-serif" },
+  { family: "Playfair Display", fallback: "serif" },
+  { family: "JetBrains Mono", fallback: "monospace" },
+  // The one that actually feels like a whiteboard.
+  { family: "Caveat", fallback: "cursive" },
+];
 
 const DEMO_CONTENT = [
   {
@@ -30,7 +45,7 @@ const DEMO_CONTENT = [
 export default function App(){
   return (
     <div className="host">
-      <Whiteboard defaultContent={DEMO_CONTENT} elements={ELEMENTS} />
+      <Whiteboard defaultContent={DEMO_CONTENT} elements={ELEMENTS} fonts={FONTS} />
     </div>
   )
 }

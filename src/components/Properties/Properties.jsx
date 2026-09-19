@@ -6,7 +6,8 @@ import {
 } from "lucide-react"
 import styles from "./Properties.module.css"
 import { useRegistry } from "../../elements/RegistryContext"
-import { FONT_FAMILIES, WEIGHTS, fontStack } from "../../utils/methods/fonts"
+import { WEIGHTS } from "../../utils/methods/fonts"
+import { useFonts } from "../../utils/hooks/useFonts"
 import {
   StrokeSolid, StrokeDashed, StrokeDotted,
   HeadNone, HeadArrowStart, HeadArrowEnd,
@@ -118,16 +119,22 @@ const FIELDS = {
   // Each option previews itself — the family in its own face, the weight at its
   // own weight (in the element's current family, since weight reads differently
   // per typeface).
+  //
+  // `options` and `optionStyle` may be FUNCTIONS of the instance environment.
+  // The font picker has to be: WHICH families exist is the host's decision (see
+  // the `fonts` prop), so a list frozen into this file would either lie about
+  // what's loaded or ignore what is.
   fontFamily: {
-    label: "Font", type: "select", options: FONT_FAMILIES,
-    optionStyle: (family) => ({ fontFamily: fontStack(family) }),
+    label: "Font", type: "select",
+    options: (env) => env.fonts.families,
+    optionStyle: (family, properties, env) => ({ fontFamily: env.fonts.stack(family) }),
   },
   fontSize:   { label: "Font size", type: "number", min: 1, max: 400, step: 1 },
   fontWeight: {
     label: "Weight", type: "select", options: WEIGHTS,
-    optionStyle: (weight, properties) => ({
+    optionStyle: (weight, properties, env) => ({
       fontWeight: weight,
-      fontFamily: fontStack(properties.fontFamily),
+      fontFamily: env.fonts.stack(properties.fontFamily),
     }),
   },
   fontStyle: {
@@ -366,7 +373,7 @@ function resolveField(entry) {
     : { name: entry.key, field: entry }
 }
 
-function Field({ entry, properties, defaults, geometry, onPatch }) {
+function Field({ entry, properties, defaults, geometry, env, onPatch }) {
   const { name, field } = resolveField(entry)
 
   // Composite row: render the named sub-fields side by side. Recurses, so a
@@ -376,7 +383,7 @@ function Field({ entry, properties, defaults, geometry, onPatch }) {
       <div className={styles.combo}>
         {field.fields.map((sub) => (
           <Field key={resolveField(sub).name} entry={sub} properties={properties}
-                 defaults={defaults} geometry={geometry} onPatch={onPatch} />
+                 defaults={defaults} geometry={geometry} env={env} onPatch={onPatch} />
         ))}
       </div>
     )
@@ -443,25 +450,31 @@ function Field({ entry, properties, defaults, geometry, onPatch }) {
     case "iconSelect":
       return <IconSelect value={value} options={field.options} label={field.label} onCommit={onChange} />
 
-    case "select":
+    case "select": {
       // `optionStyle` lets an option preview itself (a family in its own face, a
       // weight at its own weight). Applied to the closed control too, so the
       // current choice previews without opening it. Styled <option>s render in
       // Chrome/Edge/Firefox; Safari ignores them and shows plain text.
+      //
+      // Either may be a function of `env` — see the fontFamily field above.
+      const options = typeof field.options === "function" ? field.options(env) : field.options
+      const styleFor = (v) => field.optionStyle?.(v, properties, env)
+
       return (
         <select
           className={styles.input}
           value={value}
-          style={field.optionStyle?.(value, properties)}
+          style={styleFor(value)}
           onChange={(e) => onChange(e.target.value)}
         >
-          {field.options.map((option) => (
-            <option key={option} value={option} style={field.optionStyle?.(option, properties)}>
+          {options.map((option) => (
+            <option key={option} value={option} style={styleFor(option)}>
               {option}
             </option>
           ))}
         </select>
       )
+    }
 
     case "textarea":
       return (
@@ -480,6 +493,11 @@ function Field({ entry, properties, defaults, geometry, onPatch }) {
 
 export default function Properties({ selectedElements, getElement, updateElements }) {
   const registry = useRegistry()
+
+  // Everything a field may need that isn't the element itself. One object so a
+  // field's `options`/`optionStyle` signature doesn't grow a parameter each time
+  // something new becomes per-instance.
+  const env = { fonts: useFonts() }
 
   // The panel edits exactly one element. Multi-editing needs mixed-value
   // handling (a later feature), so it stays closed for 0 or 2+ selected.
@@ -520,6 +538,7 @@ export default function Properties({ selectedElements, getElement, updateElement
                 properties={element.properties}
                 defaults={defaults}
                 geometry={geometry}
+                env={env}
                 onPatch={(patch) => updateElements([{ uuid: element.uuid, properties: patch }])}
               />
             </Row>

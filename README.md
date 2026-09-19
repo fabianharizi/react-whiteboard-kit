@@ -104,6 +104,19 @@ const [content, setContent] = useState([]);
 <Whiteboard content={content} onChange={(next) => next.length <= 50 && setContent(next)} />
 ```
 
+**Fonts: the engine loads none.** It ships with system families that need no network, so it never makes a request a host didn't ask for. If you have loaded webfonts yourself, declare them so the text picker offers them:
+
+```jsx
+import { Whiteboard, SYSTEM_FONTS } from "react-whiteboard-kit";
+
+// Your HTML or CSS puts the faces on the page; this only says they exist.
+const FONTS = [...SYSTEM_FONTS, "Inter", { family: "Lora", fallback: "serif" }];
+
+<Whiteboard fonts={FONTS} />
+```
+
+An element naming a family you no longer declare still renders as itself rather than being rewritten, because saved content outlives a font list. The panel and toolbar face is `--wb-font`, overridable through `theme`.
+
 `theme` overrides `--wb-*` design tokens (`accent`, `surface`, `grid`, `panel-bg`, `panel-fg`) that cascade to the panels and canvas — or set the same variables via `style`/CSS. Keyboard shortcuts are scoped to the focused instance, so several whiteboards coexist on one page.
 
 ## Running locally
@@ -131,7 +144,7 @@ Toward an engine other people can build on:
 - [x] **`<Whiteboard>` API** — a `<Whiteboard defaultContent content onChange elements theme>` component. Uncontrolled (`defaultContent`) or fully controlled (`content` is what renders, so an edit only lands if you feed it back — see Usage), with an `onChange` readout; custom element types through `elements` (dogfooded by the `sticky` example, registered this way, not built in); re-branding through `theme` / `--wb-*` CSS tokens. Each instance owns an isolated registry via `createRegistry` + `RegistryContext`.
 - [x] **Embeddability, first pass** — styles are scoped inside `Whiteboard.module.css` (no global `*`/`body` rules); the root fills its positioned parent rather than the viewport; keyboard shortcuts and the pointer session are per instance, so several whiteboards coexist on one page without sharing key handling or clicks.
 - [x] **Controlled mode** — `content` is what renders, exactly like a controlled `<input>`, so vetoing, filtering and read-only boards work by doing nothing; a declined edit rolls back its undo step too.
-- [ ] **Embedding hardening (next)** — board-relative pointer math (today the board must sit at the viewport's top-left), opt-in font loading instead of a Google Fonts import, `touch-action` for touch input, Cmd as well as Ctrl on macOS, the line/text/pen gestures for custom types (only `create: "box"` is generic today), memoized element rendering, and dev-mode validation of incoming content.
+- [ ] **Embedding hardening (next)** — board-relative pointer math (today the board must sit at the viewport's top-left), `touch-action` for touch input, Cmd as well as Ctrl on macOS, the line/text/pen gestures for custom types (only `create: "box"` is generic today), memoized element rendering, and dev-mode validation of incoming content.
 - [ ] **Packaging** — Vite library mode, exports map, React as a peer dependency, a license
 - [ ] Z-order operations and grouping
 - [ ] Persistence and a serialization format
@@ -142,7 +155,6 @@ Toward an engine other people can build on:
 Things a consumer will hit today, most consequential first. The first group is what the *Embedding hardening* roadmap item covers.
 
 - **The board must sit at the viewport's top-left.** Pointer input is converted with viewport coordinates, but the camera is board-relative, so a whiteboard below a header or beside a sidebar draws, selects and binds at an offset. Drags are unaffected. The demo works because its host is full-viewport.
-- **Fonts load from Google.** The UI font is an `@import` in the engine's stylesheet and the text-element families come from the demo's `index.html`, so the engine makes network requests on mount and has no offline or strict-CSP story yet.
 - **Mouse and trackpad only.** `touch-action` isn't set, so touch drags fight the page scroll, and there's no two-finger pinch — zoom is wheel-only.
 - **Shortcuts are Ctrl-only.** Cmd+Z, Cmd+C and friends don't match on macOS. Ctrl still works there.
 - **Only `create: "box"` is generic.** A custom type declaring the `line`, `text` or `pen` gesture gets the built-in type drawn instead of itself. Bind anchors also read box corners directly, so a bindable custom type on the `path` kind can't be bound to.

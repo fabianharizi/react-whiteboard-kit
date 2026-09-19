@@ -25,6 +25,13 @@ export { default as defineElement } from "./elements/defineElement"
 export { boxFrame } from "./elements/frame"
 export { GHOST } from "./elements/preview"
 
+// --- Fonts -----------------------------------------------------------------
+//
+// The engine loads no faces. `fonts` on <Whiteboard> declares which families the
+// text picker offers; this is the default (system families, no network) so a
+// host can extend rather than replace it: fonts={[...SYSTEM_FONTS, "Inter"]}.
+export { SYSTEM_FONTS } from "./utils/methods/fonts"
+
 // --- Deliberately NOT exported (yet) ---------------------------------------
 //
 //   UUID              Element ids are opaque strings to the engine — any value
@@ -41,4 +48,5 @@ export { GHOST } from "./elements/preview"
 //   BUILTIN_ELEMENTS  `elements` only ADDS to the built-ins; there's no way to
 //                     replace or restrict them, so this can't be used for the
 //                     one thing a consumer would want it for.
-//   fonts helpers     Blocked on the font story (Phase 4 step 12).
+//   createFontSet     The `fonts` prop takes a plain array; a consumer never
+//                     needs to build the resolved set themselves.

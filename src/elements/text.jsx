@@ -32,7 +32,10 @@ export default defineElement({
     rotation: 0,
     horizontal: "left",
     vertical: "top",
-    fontFamily: "DM Sans",
+    // Matches SYSTEM_FONTS[0].family. A host with its own `fonts` list that
+    // doesn't include "Sans" still renders fine — an undeclared family falls
+    // through to a quoted name plus sans-serif rather than being rewritten.
+    fontFamily: "Sans",
     fontSize: 16,
     fontWeight: "400",
     fontStyle: "normal",
