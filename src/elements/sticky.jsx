@@ -1,7 +1,9 @@
 import { StickyNote as StickyIcon } from "lucide-react"
 import StickyNote from "./StickyNote"
-import defineElement from "./defineElement"
-import { boxFrame } from "./frame"
+// From the package entry, not deep paths: this example is here to prove the
+// PUBLIC surface is enough to build an element type with. Reaching into
+// src/elements/ would prove nothing a third party could rely on.
+import { defineElement, boxFrame } from "../index"
 
 // An EXAMPLE of a developer-authored element type, kept in the tree as the
 // working proof that the extension path holds. It touches no engine internals —

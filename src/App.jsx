@@ -1,5 +1,5 @@
 import './App.css'
-import Whiteboard from './Whiteboard'
+import { Whiteboard } from './index'
 import sticky from './elements/sticky'
 
 // The demo host: a full-viewport page that mounts one <Whiteboard>. This is the
