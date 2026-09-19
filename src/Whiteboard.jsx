@@ -26,13 +26,13 @@ import { bindTargetAt } from './utils/methods/hitTest';
 
 const SELECTION_TOOLS = ['select', 'move'];
 
-// The default for `elements`, hoisted to module scope on purpose. As an inline
-// `elements = []` default it would be a NEW array on every render, so the
-// registry useMemo below would miss every time and rebuild — for the common case
-// of a whiteboard with no custom types at all.
-const NO_ELEMENTS = [];
+// The default for `elementTypes`, hoisted to module scope on purpose. As an
+// inline `elementTypes = []` default it would be a NEW array on every render, so
+// the registry useMemo below would miss every time and rebuild — for the common
+// case of a whiteboard with no custom types at all.
+const NO_ELEMENT_TYPES = [];
 
-// Default `fonts`, hoisted for the same reason as NO_ELEMENTS: it's a useMemo
+// Default `fonts`, hoisted for the same reason as NO_ELEMENT_TYPES: it's a useMemo
 // dependency, and an inline default would miss the memo on every render.
 const DEFAULT_FONTS = SYSTEM_FONTS;
 
@@ -48,13 +48,21 @@ const DEFAULT_FONTS = SYSTEM_FONTS;
 //   onChange(content) called whenever content changes (not on mount). In
 //                    controlled use this is the ONLY way the canvas changes:
 //                    store what it hands you, or don't, and that's the answer.
-//   elements         custom element definitions (from defineElement), added to
+//   onSelectionChange(uuids) called when the selection changes (not on mount).
+//                    Compared by VALUE, so re-clicking the same element is
+//                    silent. Selection is view state the engine owns; this
+//                    reports it, it doesn't drive it.
+//   elementTypes     custom element DEFINITIONS (from defineElement), added to
 //                    the built-ins for THIS instance's registry only — two
-//                    whiteboards can carry different type sets. Pass a STABLE
-//                    array: a module constant, or useMemo. It's a dependency like
-//                    any other, and an inline `[myType]` literal is a new array
-//                    every render, which rebuilds the registry (and changes the
-//                    context value under every panel) on every frame of a drag.
+//                    whiteboards can carry different type sets. Named for what it
+//                    holds: `content` is the elements on the canvas, this is the
+//                    kinds of thing that may go on it. 0.1 only ADDS to the
+//                    built-ins; there is no way to remove or replace them.
+//                    Pass a STABLE array: a module constant, or useMemo. It's a
+//                    dependency like any other, and an inline `[myType]` literal
+//                    is a new array every render, which rebuilds the registry
+//                    (and changes the context value under every panel) on every
+//                    frame of a drag.
 //   fonts            which typefaces the text picker offers, e.g.
 //                    [...SYSTEM_FONTS, "Inter"]. The engine LOADS NOTHING —
 //                    declaring a family only tells the picker it exists; putting
@@ -82,16 +90,16 @@ function themeVars(theme) {
   return out;
 }
 
-export default function Whiteboard({ defaultContent = [], content, onChange, elements = NO_ELEMENTS, fonts = DEFAULT_FONTS, theme, className, style }) {
+export default function Whiteboard({ defaultContent = [], content, onChange, onSelectionChange, elementTypes = NO_ELEMENT_TYPES, fonts = DEFAULT_FONTS, theme, className, style }) {
   const boardRef = useRef(null);
   // The focusable instance root. Keyboard shortcuts attach here (not window), so
   // two whiteboards on a page don't share key handling — only the focused one
   // responds. A canvas pointerdown focuses it (below).
   const rootRef = useRef(null);
 
-  // Built-ins + the consumer's custom types. Rebuilt only when `elements` changes
-  // IDENTITY — see the prop note above on keeping it stable.
-  const registry = useMemo(() => createRegistry([...BUILTIN_ELEMENTS, ...elements]), [elements]);
+  // Built-ins + the consumer's custom types. Rebuilt only when `elementTypes`
+  // changes IDENTITY — see the prop note above on keeping it stable.
+  const registry = useMemo(() => createRegistry([...BUILTIN_ELEMENTS, ...elementTypes]), [elementTypes]);
 
   // The families this instance offers, resolved to CSS stacks once. Read from
   // context by the Properties picker and the Text element.
@@ -107,7 +115,7 @@ export default function Whiteboard({ defaultContent = [], content, onChange, ele
   // Controlled when `content` is passed, else uncontrolled from defaultContent.
   // `onChange` fires from useContent on internal edits only (never on the
   // controlled reconciliation), so external changes don't echo back.
-  const {content: liveContent, selectedElements, getElement, addElements, selectElements, updateElements, deleteElements, undo, redo, canUndo, canRedo} = useContent(registry, content ?? defaultContent, content, onChange);
+  const {content: liveContent, selectedElements, getElement, addElements, selectElements, updateElements, deleteElements, undo, redo, canUndo, canRedo} = useContent(registry, content ?? defaultContent, content, onChange, onSelectionChange);
   const {camera, panBy, zoomTo, toWorld} = useCamera(boardRef);
   const {preview, enablePreview, disablePreview} = usePreview();
 

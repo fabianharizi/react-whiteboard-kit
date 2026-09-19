@@ -2,7 +2,7 @@ import Shape from "../Shape/Shape";
 import BindPoint from "../BindPoint/BindPoint";
 import { useRegistry } from "../../elements/RegistryContext";
 import { boxFrame } from "../../elements/frame";
-import { GHOST } from "../../elements/preview";
+import { PREVIEW_STYLE } from "../../elements/preview";
 
 // The drag ghost. WHICH ghost to draw is the element definition's business, not
 // this file's: the type being drawn is looked up in the registry and previewed
@@ -17,11 +17,11 @@ import { GHOST } from "../../elements/preview";
 // The marquee is the one preview that is NOT an element ghost: it's selection
 // chrome the select tool draws, with no type behind it and nothing in the
 // registry to dispatch on. So it stays here, explicitly.
-const MARQUEE = { ...GHOST, fill: "#0088aa20" };
+const MARQUEE = { ...PREVIEW_STYLE, fill: "#0088aa20" };
 
 // A ghost isn't in the content yet and carries no bindings, so there is nothing
 // for a connector to resolve against. Definitions still get the standard ctx.
-const NO_LOOKUP = () => undefined;
+const NO_CONTENT = () => undefined;
 
 export default function Preview({ mode, startX, startY, endX, endY, anchors, ...extra }) {
   const registry = useRegistry();
@@ -57,7 +57,7 @@ function elementGhost(registry, type, coords, extra) {
   // No uuid: boxFrame omits data-uuid (and the self-positioning types leave the
   // attribute off), so a ghost is never hit-testable.
   const element = { type: def.type, uuid: undefined, properties };
-  const ctx = { selected: false, editing: null, lookup: NO_LOOKUP };
+  const ctx = { selected: false, editing: null, getElement: NO_CONTENT };
 
   return typeof def.preview === "function"
     ? def.preview(element, ctx)

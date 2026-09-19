@@ -3,13 +3,13 @@
 // exact call, so the built-ins ARE the API's own test suite: if a built-in can't
 // be expressed as a definition, the definition shape is incomplete.
 //
-// Its job is to (a) be the one seam a public `<Whiteboard elements={[...]}>` will
+// Its job is to (a) be the one seam a public `<Whiteboard elementTypes={[...]}>`
 // grow from, and (b) fail loudly at registration rather than deep inside a render
 // when a definition is malformed.
 //
 // A definition:
 //   type       string, unique — the discriminator stored on every element.
-//   render     (el, ctx) => JSX. `ctx` is { selected, editing, lookup }.
+//   render     (el, ctx) => JSX. `ctx` is { selected, editing, getElement }.
 //              Box-shaped types build their positioning bag with boxFrame() and
 //              spread it; self-positioning SVG types (line, path) ignore it and
 //              own their own <svg> frame. This split is why `frame` is a helper a
@@ -28,11 +28,11 @@
 //              App's tool-hook activation are both derived from it.
 //   preview    OPTIONAL. How this type looks as a drag ghost, in one of two forms:
 //              an OBJECT of property overrides merged over `defaults` and drawn by
-//              this type's own `render` (spread GHOST from ./preview to match the
-//              engine's ghost chrome), or a FUNCTION (el, ctx) => JSX with the same
-//              signature as `render`, when the ghost should draw something other
-//              than the element itself. Omit it and the ghost IS the element,
-//              rendered from `defaults` — WYSIWYG, and the right default.
+//              this type's own `render` (spread PREVIEW_STYLE from ./preview to
+//              match the engine's ghost chrome), or a FUNCTION (el, ctx) => JSX
+//              with the same signature as `render`, when the ghost should draw
+//              something other than the element itself. Omit it and the ghost IS
+//              the element, rendered from `defaults` — WYSIWYG, and the default.
 //   connector  OPTIONAL. For an element defined by its attachments (a line): the
 //              { refs, resolve, bake, rebind } the engine calls (as the registry
 //              methods built in createRegistry.js) to resolve endpoints and keep

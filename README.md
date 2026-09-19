@@ -47,7 +47,7 @@ React 19 + Vite. No state library, no router, CSS Modules. The guiding rule: **U
 - **`useCommands`** — the command registry above.
 - **Tools** are hooks composing `usePointer`, all mounted unconditionally and gated by an `active` boolean.
 - **`elements/`** — the element-type registry. Each type is a `defineElement({ type, render, geometry, schema, defaults, bindable, tool, preview, connector })` module, and the built-ins register through the same call a consumer will. Rendering, the property schema, geometry, connector behavior, the toolbar, tool activation and create-defaults all dispatch through it — no engine code switches on element type. A box-shaped type positions by spreading the engine-computed `boxFrame` (it never touches coordinates or the `data-uuid` hit-testing hook); lines and ink self-position, since their box is the rendered route. Adding a type is adding a definition. A definition's optional `preview` facet is its drag ghost — an object of property overrides drawn by the type's own `render`, or a function when the ghost isn't the element; omit it and the ghost *is* the element, rendered from its defaults.
-- **`createRegistry` + `RegistryContext`** — the registry is a value, not a global: `createRegistry(definitions)` bundles every type-aware operation onto one object, and each `<Whiteboard>` builds its own from the built-ins plus the consumer's `elements`. Child components read it via `useRegistry()`; the hooks and pure helpers that can't read context take it as an argument. Two whiteboards on a page can carry different type sets without leaking into each other.
+- **`createRegistry` + `RegistryContext`** — the registry is a value, not a global: `createRegistry(definitions)` bundles every type-aware operation onto one object, and each `<Whiteboard>` builds its own from the built-ins plus the consumer's `elementTypes`. Child components read it via `useRegistry()`; the hooks and pure helpers that can't read context take it as an argument. Two whiteboards on a page can carry different type sets without leaking into each other.
 
 ## Usage
 
@@ -75,10 +75,10 @@ const sticky = defineElement({
   // No `preview`: the drag ghost is the note itself, rendered from `defaults`.
 });
 
-// Hoisted, not inline: `elements` is a dependency of the instance registry, so a
-// new array each render would rebuild it every frame. A module constant or
+// Hoisted, not inline: `elementTypes` is a dependency of the instance registry,
+// so a new array each render would rebuild it every frame. A module constant or
 // useMemo — the same rule as any React dependency.
-const ELEMENTS = [sticky];
+const ELEMENT_TYPES = [sticky];
 
 function App() {
   return (
@@ -87,8 +87,9 @@ function App() {
     <div style={{ width: "100vw", height: "100vh" }}>
       <Whiteboard
         defaultContent={[]}
-        elements={ELEMENTS}
+        elementTypes={ELEMENT_TYPES}
         onChange={(content) => console.log(content.length, "elements")}
+        onSelectionChange={(uuids) => console.log(uuids.length, "selected")}
         theme={{ accent: "#e11d48", surface: "#0b0b12" }}   // re-brand via CSS tokens
       />
     </div>
@@ -122,6 +123,21 @@ An element naming a family you no longer declare still renders as itself rather 
 
 `theme` overrides `--wb-*` design tokens (`accent`, `surface`, `grid`, `panel-bg`, `panel-fg`) that cascade to the panels and canvas — or set the same variables via `style`/CSS. Keyboard shortcuts are scoped to the focused instance, so several whiteboards coexist on one page.
 
+## Saving and loading
+
+`content` is a plain array, and that is deliberately all the runtime API asks of you. For **storage**, wrap it — the engine doesn't read the wrapper, but you will be glad of it the first time the format changes:
+
+```jsx
+// Save
+localStorage.setItem("board", JSON.stringify({ version: 1, elements: content }));
+
+// Load, with somewhere to hang a migration later
+const doc = JSON.parse(localStorage.getItem("board") ?? '{"version":1,"elements":[]}');
+setContent(doc.version === 1 ? doc.elements : migrate(doc));
+```
+
+An element is `{ type, uuid, properties }`. `type` names a registered element type, `uuid` is any unique string (the engine treats it as opaque), and `properties` is that type's own data — two corners for box-shaped types, endpoints and bindings for a connector, a point list for ink. Nothing else is stored: selection is view state, and `selected` is derived at render rather than saved.
+
 ## Running locally
 
 ```bash
@@ -144,7 +160,7 @@ Toward an engine other people can build on:
 - [x] Command registry, shortcuts, context menu
 - [x] Pluggable geometry kinds + freehand pen, with a unit-test suite over the geometry
 - [x] **Element-type registry** — every type is a `defineElement({...})` module in `src/elements`, registered through the same call a consumer will use, so the built-ins dogfood the extension API. Rendering, the property schema (including inline, element-supplied fields), geometry, connector bindability and behavior, the toolbar, tool activation and create-defaults all dispatch through the definitions. What still checks `type` is UI-specific, not behavior dispatch: the lone-connector endpoint chrome and text edit-activation (both selection/interaction concerns). The `sticky` note is a worked example of a custom type — component, definition, toolbar tool and all — added with no engine edits.
-- [x] **`<Whiteboard>` API** — a `<Whiteboard defaultContent content onChange elements theme>` component. Uncontrolled (`defaultContent`) or fully controlled (`content` is what renders, so an edit only lands if you feed it back — see Usage), with an `onChange` readout; custom element types through `elements` (dogfooded by the `sticky` example, registered this way, not built in); re-branding through `theme` / `--wb-*` CSS tokens. Each instance owns an isolated registry via `createRegistry` + `RegistryContext`.
+- [x] **`<Whiteboard>` API** — a `<Whiteboard defaultContent content onChange elements theme>` component. Uncontrolled (`defaultContent`) or fully controlled (`content` is what renders, so an edit only lands if you feed it back — see Usage), with an `onChange` readout; custom element types through `elementTypes` (dogfooded by the `sticky` example, registered this way, not built in); re-branding through `theme` / `--wb-*` CSS tokens. Each instance owns an isolated registry via `createRegistry` + `RegistryContext`.
 - [x] **Embeddability, first pass** — styles are scoped inside `Whiteboard.module.css` (no global `*`/`body` rules); the root fills its positioned parent rather than the viewport; keyboard shortcuts and the pointer session are per instance, so several whiteboards coexist on one page without sharing key handling or clicks.
 - [x] **Controlled mode** — `content` is what renders, exactly like a controlled `<input>`, so vetoing, filtering and read-only boards work by doing nothing; a declined edit rolls back its undo step too.
 - [ ] **Embedding hardening (next)** — board-relative pointer math (today the board must sit at the viewport's top-left), `touch-action` for touch input, Cmd as well as Ctrl on macOS, the line/text/pen gestures for custom types (only `create: "box"` is generic today), memoized element rendering, and dev-mode validation of incoming content.
@@ -165,9 +181,10 @@ Things a consumer will hit today, most consequential first. The first group is w
 - **Nothing is memoized.** Every pointermove re-renders every element, which is fine for a few hundred and not for a few thousand.
 - **Incoming content isn't validated.** Duplicate uuids or an element without `properties` fail deep inside rendering rather than at the prop.
 - **Text has no colour property**, and only six theme tokens exist; a light theme isn't achievable yet.
-- **No programmatic API.** No `onSelectionChange`, no way to select or move the camera from outside, no zoom-to-fit. `onChange` fires on every pointermove of a drag with no end-of-gesture signal.
+- **The programmatic API is one callback.** `onSelectionChange` reports the selection; there is no way to select, move the camera or zoom-to-fit from outside yet. `onChange` fires on every pointermove of a drag with no end-of-gesture signal.
 - **Copy and paste are internal** to one instance — nothing reaches the system clipboard.
-- **The content format is unversioned.** `[{ type, uuid, properties }]` is the persistence shape, with no migration path declared yet.
+- **`elementTypes` only adds.** There is no way to remove or replace a built-in, so a constrained board — sticky notes only, or no freehand pen — can't be built yet.
+- **Geometry kinds are a closed set.** A custom type reuses `box`, `segment` or `path`; registering a new kind isn't possible, and naming one that doesn't exist throws at registry-build time.
 - The marquee ignores rotation — it tests unrotated bounding boxes, so a rotated element's visual overhang doesn't register hits. Click-selection is exact.
 - Line chrome and marquee hit-testing are routing-unaware: a curve's belly or an elbow's stubs fall outside the selection box.
 - Elbow routes have no obstacle avoidance.

@@ -19,11 +19,11 @@ export { default as Whiteboard } from "./Whiteboard"
 //
 // These three are the whole extension surface. `defineElement` is the single
 // registration entry, `boxFrame` gives a box-shaped type its position and the
-// hit-testing hook, and `GHOST` is the shared drag-ghost chrome so a custom
+// hit-testing hook, and `PREVIEW_STYLE` is the shared drag-ghost chrome so a custom
 // type's preview matches the built-ins.
 export { default as defineElement } from "./elements/defineElement"
 export { boxFrame } from "./elements/frame"
-export { GHOST } from "./elements/preview"
+export { PREVIEW_STYLE } from "./elements/preview"
 
 // --- Fonts -----------------------------------------------------------------
 //

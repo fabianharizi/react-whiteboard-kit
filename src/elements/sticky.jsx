@@ -20,7 +20,7 @@ import { defineElement, boxFrame } from "../index"
 //     whole point of the preview facet: a custom type gets a drag ghost without
 //     the engine knowing it exists.
 //
-// It is registered through <Whiteboard elements={[sticky]}> in App.jsx, exactly
+// It is registered through <Whiteboard elementTypes={[sticky]}> in App.jsx, exactly
 // as a third party would — no entry in BUILTIN_ELEMENTS, and no engine file
 // mentions it. Deleting this file and that prop removes it cleanly.
 

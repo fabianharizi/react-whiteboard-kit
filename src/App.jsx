@@ -10,10 +10,10 @@ import sticky from './elements/sticky'
 // dogfooded. DEMO_CONTENT seeds one so it shows on load; you can also draw more
 // with the sticky tool (N). Both the seed and the sticky registration are safe
 // to delete.
-// Module scope, not an inline `elements={[sticky]}`: the prop is a dependency of
-// the instance registry, so a fresh array each render would rebuild it every
+// Module scope, not an inline `elementTypes={[sticky]}`: the prop is a dependency
+// of the instance registry, so a fresh array each render would rebuild it every
 // frame. This is the pattern a consumer should copy — hoist it, or useMemo it.
-const ELEMENTS = [sticky];
+const ELEMENT_TYPES = [sticky];
 
 // The families index.html actually loads, declared so the text picker offers
 // them. THIS IS THE HOST'S JOB and the split is deliberate: the <link> puts the
@@ -37,7 +37,7 @@ const DEMO_CONTENT = [
     properties: {
       startX: 160, startY: 140, endX: 380, endY: 300,
       color: "#ffe066",
-      text: "I'm a custom element.\n\nRegistered through the\n<Whiteboard elements> prop —\nno engine edits.",
+      text: "I'm a custom element.\n\nRegistered through the\n<Whiteboard elementTypes> prop —\nno engine edits.",
     },
   },
 ];
@@ -45,7 +45,7 @@ const DEMO_CONTENT = [
 export default function App(){
   return (
     <div className="host">
-      <Whiteboard defaultContent={DEMO_CONTENT} elements={ELEMENTS} fonts={FONTS} />
+      <Whiteboard defaultContent={DEMO_CONTENT} elementTypes={ELEMENT_TYPES} fonts={FONTS} />
     </div>
   )
 }

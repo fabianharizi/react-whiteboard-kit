@@ -19,7 +19,7 @@ export const BUILTIN_ELEMENTS = [rectangle, oval, line, text, path]
 // (and the geometry / connector / toolset re-export shims) for the unit tests and
 // any consumer that wants the built-in behavior without a <Whiteboard> instance.
 // Custom types (e.g. the `sticky` example) reach the engine through
-// <Whiteboard elements={[...]}>, which builds its own registry — never this one.
+// <Whiteboard elementTypes={[...]}>, which builds its own registry — never this one.
 export const registry = createRegistry(BUILTIN_ELEMENTS)
 
 export const elementOf = registry.elementOf

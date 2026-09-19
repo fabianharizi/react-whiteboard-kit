@@ -32,7 +32,7 @@ import { emptyHistory, record, travel, canUndo as hasPast, canRedo as hasFuture 
 // `onChange(content)` fires on INTERNAL edits only (draws, drags, deletes, undo),
 // from `apply` — never from the reconciliation below — so content arriving from
 // the parent doesn't echo back out and a parent that clones can't loop.
-export default function useContent(registry, start, controlledContent = undefined, onChange = undefined){
+export default function useContent(registry, start, controlledContent = undefined, onChange = undefined, onSelectionChange = undefined){
   const isControlled = controlledContent !== undefined
 
   // The uncontrolled backing store. Never read while controlled.
@@ -46,9 +46,12 @@ export default function useContent(registry, start, controlledContent = undefine
   // document state, and a parent driving content shouldn't have to carry it.
   const [selectedElements, setSelectedElements] = useState([])
 
-  // Latest-ref for onChange so an inline callback doesn't need to be stable.
+  // Latest-refs for the callbacks so inline ones don't need to be stable.
   const onChangeRef = useRef(onChange)
   useEffect(() => { onChangeRef.current = onChange })
+
+  const onSelectionChangeRef = useRef(onSelectionChange)
+  useEffect(() => { onSelectionChangeRef.current = onSelectionChange })
 
   // Mirror of both states, written synchronously by `apply`. Mutations compute
   // the next state from this rather than from the render closure, so several
@@ -100,8 +103,13 @@ export default function useContent(registry, start, controlledContent = undefine
   // because the prop is the state. It emits, and the parent decides.
   const apply = (next) => {
     const contentChanged = next.content !== live.current.content
+    // By VALUE, not identity: selecting the same element again produces a new
+    // array, and reporting that as a change would fire on every click.
+    const selectionChanged = !ops.sameSelection(next.selection, live.current.selection)
+
     live.current = next
     setSelectedElements(next.selection)
+    if (selectionChanged) onSelectionChangeRef.current?.(next.selection)
 
     if (!contentChanged) return
 
@@ -160,7 +168,10 @@ export default function useContent(registry, start, controlledContent = undefine
     const before = live.current
     live.current = ops.adoptContent(before, content)
     if (live.current.selection.length !== before.selection.length) {
+      // Content the parent sent dropped selected elements. That IS a selection
+      // change from the outside, so it reports like any other.
       setSelectedElements(live.current.selection)
+      onSelectionChangeRef.current?.(live.current.selection)
     }
   }, [content, syncTick, isControlled])
 

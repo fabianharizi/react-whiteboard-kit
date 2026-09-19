@@ -200,6 +200,34 @@ describe("adoptContent", () => {
   })
 })
 
+// Selection is reported to the host through onSelectionChange, so "did it
+// actually change" has to be a value question, not an identity one.
+describe("sameSelection", () => {
+  it("is true for the same ids in the same order", () => {
+    expect(ops.sameSelection(["a", "b"], ["a", "b"])).toBe(true)
+  })
+
+  // The point of the helper: every transition rebuilds the array.
+  it("is true across separate array instances", () => {
+    expect(ops.sameSelection(["a"], ["a"].slice())).toBe(true)
+  })
+
+  it("is false when an id differs, is added, or is removed", () => {
+    expect(ops.sameSelection(["a"], ["b"])).toBe(false)
+    expect(ops.sameSelection(["a"], ["a", "b"])).toBe(false)
+    expect(ops.sameSelection(["a", "b"], ["a"])).toBe(false)
+  })
+
+  // Selection order is the order things were selected in, so it's meaningful.
+  it("is false when only the order differs", () => {
+    expect(ops.sameSelection(["a", "b"], ["b", "a"])).toBe(false)
+  })
+
+  it("treats two empty selections as the same", () => {
+    expect(ops.sameSelection([], [])).toBe(true)
+  })
+})
+
 // Controlled mode has to tell three things apart from one prop value, and each
 // one wants different handling of the undo stack.
 describe("classifyIncoming", () => {

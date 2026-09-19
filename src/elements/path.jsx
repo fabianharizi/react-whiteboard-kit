@@ -1,7 +1,7 @@
 import { PenTool } from "lucide-react"
 import Path from "../components/Path/Path"
 import defineElement from "./defineElement"
-import { GHOST } from "./preview"
+import { PREVIEW_STYLE } from "./preview"
 
 // Freehand ink. Self-positioning like line, for the same reason: its box is the
 // stroke's point bounds, emitted bbox-relative inside its own <svg>. Bakes
@@ -29,7 +29,7 @@ export default defineElement({
   // Ink previews SOLID where the other ghosts are dashed: the pen's ghost is the
   // stroke itself rather than an outline around it, and a dashed freehand line
   // reads as a rendering fault.
-  preview: { ...GHOST, strokeStyle: "solid" },
+  preview: { ...PREVIEW_STYLE, strokeStyle: "solid" },
 
   tool: { icon: PenTool, shortcut: "p", create: "pen" },
 })

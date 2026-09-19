@@ -2,7 +2,7 @@ import { Square } from "lucide-react"
 import Shape from "../components/Shape/Shape"
 import defineElement from "./defineElement"
 import { boxFrame } from "./frame"
-import { GHOST } from "./preview"
+import { PREVIEW_STYLE } from "./preview"
 
 // A rectangle. Shares the Shape component (and everything else) with oval — the
 // two differ only by `type`, which Shape maps to a class. Box geometry, so it
@@ -31,7 +31,7 @@ export default defineElement({
 
   // Drawn as a dashed outline rather than a solid shape, so a box being dragged
   // out reads as pending rather than placed.
-  preview: { ...GHOST, fill: "transparent" },
+  preview: { ...PREVIEW_STYLE, fill: "transparent" },
 
   tool: { icon: Square, shortcut: "r", create: "box" },
 })

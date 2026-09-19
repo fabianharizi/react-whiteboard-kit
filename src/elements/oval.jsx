@@ -2,7 +2,7 @@ import { Circle } from "lucide-react"
 import Shape from "../components/Shape/Shape"
 import defineElement from "./defineElement"
 import { boxFrame } from "./frame"
-import { GHOST } from "./preview"
+import { PREVIEW_STYLE } from "./preview"
 
 // An oval. Identical to rectangle but for its `type` (which Shape renders with
 // border-radius: 100%) and the absence of a corner-radius field.
@@ -28,7 +28,7 @@ export default defineElement({
 
   schema: ["position", "size", "rotation", "fill", "strokeColor", "strokeWidth", "strokeStyle", "opacity"],
 
-  preview: { ...GHOST, fill: "transparent" },
+  preview: { ...PREVIEW_STYLE, fill: "transparent" },
 
   tool: { icon: Circle, shortcut: "o", create: "box" },
 })

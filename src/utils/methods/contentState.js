@@ -94,6 +94,14 @@ export function adoptContent(state, content) {
   }
 }
 
+// Do two selections name the same elements in the same order? Every transition
+// that touches selection builds a fresh array (filter always does), so identity
+// can't answer "did the selection actually change" — clicking the already
+// selected element would look like a change on every click.
+export function sameSelection(a, b) {
+  return a.length === b.length && a.every((id, i) => id === b[i])
+}
+
 // What did the parent just do with content? Controlled mode has to tell three
 // things apart from one prop value, and each wants different handling:
 //

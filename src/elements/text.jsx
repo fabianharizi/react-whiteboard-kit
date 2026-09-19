@@ -3,7 +3,7 @@ import Text from "../components/Text/Text"
 import Shape from "../components/Shape/Shape"
 import defineElement from "./defineElement"
 import { boxFrame } from "./frame"
-import { GHOST } from "./preview"
+import { PREVIEW_STYLE } from "./preview"
 
 // Editable text. The hardest built-in to express as a definition — this is the
 // one that proves the contract. It carries the in-place edit session down as
@@ -50,7 +50,7 @@ export default defineElement({
   preview: (el) => (
     <Shape
       type="rectangle"
-      properties={{ ...GHOST, fill: "transparent" }}
+      properties={{ ...PREVIEW_STYLE, fill: "transparent" }}
       frame={boxFrame(el.properties)}
     />
   ),
