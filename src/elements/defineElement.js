@@ -10,6 +10,17 @@
 // A definition:
 //   type       string, unique — the discriminator stored on every element.
 //   render     (el, ctx) => JSX. `ctx` is { selected, editing, getElement }.
+//              Invoked INSIDE a component of its own (components/Elements), one
+//              per element, keyed by uuid — so it re-renders only when its own
+//              element, selection or edit session changes.
+//              PREFER returning a component element, as every built-in does, and
+//              keep hooks inside that component: eslint's rules-of-hooks can't
+//              tell that a lowercase `render` is a component body, so hooks
+//              written directly here work at runtime but your linter will object.
+//              READING OTHER ELEMENTS: if render uses `ctx.getElement`, the type
+//              must declare `connector` — that's the declared signal for "my
+//              render depends on other elements", and without it the element
+//              won't re-render when the ones it reads change.
 //              Box-shaped types build their positioning bag with boxFrame() and
 //              spread it; self-positioning SVG types (line, path) ignore it and
 //              own their own <svg> frame. This split is why `frame` is a helper a

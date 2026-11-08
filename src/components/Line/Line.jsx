@@ -3,7 +3,7 @@ import { buildRoute, decorateRoute, routeBounds, pathD, trianglePathD } from "..
 
 // Lines render as SVG — curves, elbows, and arrowheads need real paths. The
 // component is dumb: it draws whatever endpoint props it's given (binding
-// resolution happened upstream in encodeContent), so the Preview ghost can pass
+// resolution happened upstream in the line's definition), so the ghost can pass
 // plain coords. The svg root is just a positioning frame at the route's bbox:
 // it ignores pointer events and overflows freely — only the fat invisible hit
 // path is clickable, so a diagonal line's box never swallows clicks on

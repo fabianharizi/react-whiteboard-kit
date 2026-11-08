@@ -5,7 +5,7 @@
 // A STATE is { content, selection }: the element array plus the uuid list of
 // what's selected. Selection lives in the same value as content because it IS
 // the single source of truth for selection — elements carry no `selected` flag
-// (encodeContent derives it at render), which is what lets a history snapshot be
+// (the Elements layer derives it at render), which is what lets a history snapshot be
 // nothing more than one of these.
 //
 // Everything is PLURAL-ONLY, matching the hook's public API: a single element is

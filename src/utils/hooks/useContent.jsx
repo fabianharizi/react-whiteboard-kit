@@ -10,7 +10,7 @@ import { emptyHistory, record, travel, canUndo as hasPast, canRedo as hasFuture 
 // length 1. There are deliberately no singular variants.
 //
 // `selectedElements` is the ONLY source of truth for selection. Elements do not
-// carry a `selected` flag; encodeContent derives it at render. That's what lets
+// carry a `selected` flag; the Elements layer derives it at render. That's what lets
 // history store plain content — a snapshot can't disagree with itself about what
 // was selected.
 //

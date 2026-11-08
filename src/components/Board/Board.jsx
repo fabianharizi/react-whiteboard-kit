@@ -1,5 +1,5 @@
 import styles from './Board.module.css'
-import encodeContent from '../../utils/methods/encodeContent'
+import Elements from '../Elements/Elements'
 import { useRegistry } from '../../elements/RegistryContext'
 import SelectionBox from '../SelectionBox/SelectionBox'
 import Preview from '../Preview/Preview'
@@ -34,7 +34,7 @@ export default function Board({boardRef, content, camera, toWorld, preview, sele
       }}
     >
       <div className={styles.world}>
-        {encodeContent(registry, content, selectedElements, editing)}
+        <Elements content={content} selectedElements={selectedElements} editing={editing} />
         {preview && <Preview {...preview} />}
         {selectedElements.length > 0 && <SelectionBox
           elements={selectedElements.map(getElement).filter(Boolean).map(el => registry.resolveElement(el, lookup))}

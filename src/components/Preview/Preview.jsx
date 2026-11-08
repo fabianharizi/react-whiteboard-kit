@@ -3,6 +3,7 @@ import BindPoint from "../BindPoint/BindPoint";
 import { useRegistry } from "../../elements/RegistryContext";
 import { boxFrame } from "../../elements/frame";
 import { PREVIEW_STYLE } from "../../elements/preview";
+import { ElementHost } from "../Elements/Elements";
 
 // The drag ghost. WHICH ghost to draw is the element definition's business, not
 // this file's: the type being drawn is looked up in the registry and previewed
@@ -57,9 +58,19 @@ function elementGhost(registry, type, coords, extra) {
   // No uuid: boxFrame omits data-uuid (and the self-positioning types leave the
   // attribute off), so a ghost is never hit-testable.
   const element = { type: def.type, uuid: undefined, properties };
-  const ctx = { selected: false, editing: null, getElement: NO_CONTENT };
 
-  return typeof def.preview === "function"
-    ? def.preview(element, ctx)
-    : def.render(element, ctx);
+  // Through ElementHost rather than called directly, so a definition's render is
+  // ALWAYS invoked inside a component and may use hooks wherever it appears. Only
+  // incidentally safe otherwise: the ghost unmounts between gestures today, which
+  // happens to keep hook order stable, but that's luck rather than contract.
+  return (
+    <ElementHost
+      render={typeof def.preview === "function" ? def.preview : def.render}
+      definition={def}
+      element={element}
+      selected={false}
+      editing={null}
+      getElement={NO_CONTENT}
+    />
+  );
 }
