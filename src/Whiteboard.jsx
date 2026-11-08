@@ -157,8 +157,9 @@ export default function Whiteboard({ defaultContent = [], content, onChange, onS
   }, [activeTool, selectedElements]);
 
   // Install Tool Hooks. Element-creating tools are gated by their definition's
-  // `create` gesture (from the registry), so adding a box-shaped type needs no
-  // wiring here. select/move aren't element types, so they stay gated by name.
+  // `create` gesture (from the registry) and told WHICH type is being drawn, so
+  // adding a type of any gesture needs no wiring here. select/move aren't element
+  // types, so they stay gated by name.
   // Every hook is mounted unconditionally and gated by the `active` boolean
   // (Rules of Hooks).
   const create = registry.definitionOf(activeTool)?.tool?.create;
@@ -166,9 +167,9 @@ export default function Whiteboard({ defaultContent = [], content, onChange, onS
   useSelectTool(registry, boardRef, activeTool === 'select', liveContent, selectElements, toWorld, enablePreview, disablePreview, pointerSession)
   useMoveTool(boardRef, activeTool === 'move', panBy, pointerSession)
   useBoxTool(registry, boardRef, create === 'box', activeTool, toWorld, enablePreview, disablePreview, addElements, setActiveTool, pointerSession)
-  useLineTool(registry, boardRef, create === 'line', hitTest, toWorld, enablePreview, disablePreview, addElements, setActiveTool, pointerSession)
-  useTextTool(registry, boardRef, create === 'text', toWorld, enablePreview, disablePreview, addElements, setActiveTool, pointerSession)
-  usePenTool(registry, boardRef, create === 'pen', toWorld, enablePreview, disablePreview, addElements, setActiveTool, pointerSession)
+  useLineTool(registry, boardRef, create === 'line', activeTool, hitTest, toWorld, enablePreview, disablePreview, addElements, setActiveTool, pointerSession)
+  useTextTool(registry, boardRef, create === 'text', activeTool, toWorld, enablePreview, disablePreview, addElements, setActiveTool, pointerSession)
+  usePenTool(registry, boardRef, create === 'pen', activeTool, toWorld, enablePreview, disablePreview, addElements, setActiveTool, pointerSession)
 
   useShortcuts(registry, rootRef, activeTool, setActiveTool, commands);
 

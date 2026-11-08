@@ -67,13 +67,17 @@ export function createRegistry(definitions) {
   // --- connector ops: built on each definition's optional `connector` facet ---
   const connectorOf = (el) => elementOf(el)?.connector ?? null
 
+  // Every connector op hands the facet `geometryOf` as well as the lookup: a
+  // connector measures the elements it attaches to, and how to measure one
+  // depends on that element's kind. Without it the facet would have to assume
+  // two stored corners, which is only true of the box and segment kinds.
   const effectiveProperties = (el, lookup) => {
     const c = connectorOf(el)
-    return c ? { ...el.properties, ...c.resolve(el.properties, lookup) } : el.properties
+    return c ? { ...el.properties, ...c.resolve(el.properties, lookup, geometryOf) } : el.properties
   }
   const resolveElement = (el, lookup) => {
     const c = connectorOf(el)
-    return c ? { ...el, properties: { ...el.properties, ...c.resolve(el.properties, lookup) } } : el
+    return c ? { ...el, properties: { ...el.properties, ...c.resolve(el.properties, lookup, geometryOf) } } : el
   }
   const bakeOnDelete = (el, doomed, lookup) => {
     const c = connectorOf(el)
@@ -82,7 +86,7 @@ export function createRegistry(definitions) {
       ...el,
       properties: {
         ...el.properties,
-        ...c.bake(el.properties, lookup),
+        ...c.bake(el.properties, lookup, geometryOf),
         ...c.rebind(el.properties, (uuid) => (doomed.has(uuid) ? null : uuid)),
       },
     }
@@ -91,7 +95,7 @@ export function createRegistry(definitions) {
     const c = connectorOf(el)
     if (!c) return null
     return {
-      ...c.bake(el.properties, lookup),
+      ...c.bake(el.properties, lookup, geometryOf),
       ...c.rebind(el.properties, (uuid) => (kept.has(uuid) ? uuid : null)),
     }
   }

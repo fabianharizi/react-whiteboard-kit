@@ -2,16 +2,20 @@ import { useRef } from 'react';
 import usePointer from '../hooks/usePointer';
 import UUID from '../methods/UUID'
 
-// This hook is used to implement the "Line" tool. Lines are connectors: a draw
-// that starts or ends on a bindable element snaps to that element's nearest
-// side and commits with the binding, so the finished line tracks the element.
-// It needs a condition to be active.
+// The line-draw gesture: drag from one point to another, binding either end to
+// a bindable element under the cursor so the finished connector tracks it.
+//
+// It serves ANY type whose definition declares `create: "line"`, not just the
+// built-in — the active type comes in as `type` and its create-time defaults
+// come from the registry, the same way useBoxTool works. The gesture's OUTPUT
+// shape is part of what `create: "line"` means: startX/startY/endX/endY plus
+// startBinding/endBinding, which is the contract defineElement documents.
 //
 // `hitTest(worldX, worldY)` is the same closure the SelectionBox endpoint drag
 // uses (App owns it), so drawing a line and re-dragging its endpoint agree on
 // what binds where — including the zoom-scaled pick radius.
 
-export default function useLineTool(registry, ref, active, hitTest, toWorld, enablePreview, disablePreview, addElements, setActiveTool, session) {
+export default function useLineTool(registry, ref, active, type, hitTest, toWorld, enablePreview, disablePreview, addElements, setActiveTool, session) {
   // World position of the pointerdown — the line's start endpoint, snapped to
   // the bind anchor when the press lands on a bindable element.
   const start = useRef({ x: 0, y: 0 })
@@ -40,7 +44,7 @@ export default function useLineTool(registry, ref, active, hitTest, toWorld, ena
         ...(hit ? [hit.anchor] : []),
       ]
 
-      enablePreview("line", start.current.x, start.current.y, end.x, end.y, { anchors })
+      enablePreview(type, start.current.x, start.current.y, end.x, end.y, { anchors })
     },
     onUp: (p) => {
       const cur = toWorld(p.x, p.y)
@@ -51,12 +55,12 @@ export default function useLineTool(registry, ref, active, hitTest, toWorld, ena
         : { x: start.current.x + 100, y: start.current.y }
 
       addElements([{
-        type: "line",
-        uuid: UUID.generate("line"),
+        type,
+        uuid: UUID.generate(type.slice(0, 4)),
         // Registry create-defaults (routing, stroke, heads), then this draw's
         // endpoints and bindings on top.
         properties: {
-          ...registry.definitionOf("line").defaults,
+          ...(registry.definitionOf(type)?.defaults ?? {}),
           startX: start.current.x,
           startY: start.current.y,
           endX: end.x,

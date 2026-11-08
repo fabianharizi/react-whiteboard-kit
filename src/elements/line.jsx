@@ -9,20 +9,22 @@ import { resolveLineEndpoints } from "../utils/methods/lineGeometry"
 // owns its own <svg> frame and does not use boxFrame. This is the "full custom
 // rendering" tier of the render contract, and lines are why that tier exists.
 //
-// Bound endpoints aren't render-ready in storage; they resolve here against the
-// live content (via ctx.getElement) so the line follows its targets by construction.
-// The broader connector concern (baking on target delete, remapping on paste)
-// still lives outside the definition for now — that's a later consolidation.
+// Bound endpoints aren't render-ready in storage. The `connector` facet below
+// says HOW to resolve them and the engine decides WHEN — one resolution path
+// instead of one here and one in the facet — so the line follows its targets by
+// construction without this file reaching for engine internals.
 
 export default defineElement({
   type: "line",
 
+  // Plain: the ENGINE resolves bindings before render (the Elements layer calls
+  // registry.resolveElement, which runs the connector facet below), so by the
+  // time this is reached `el.properties` already carries the resolved endpoints.
+  // Resolution used to happen here as well as in the facet — the same work
+  // expressed twice, and the render copy had no way to reach the geometry
+  // dispatch it needed.
   render: (el, ctx) => (
-    <Line
-      uuid={el.uuid}
-      selected={ctx.selected}
-      properties={{ ...el.properties, ...resolveLineEndpoints(el.properties, ctx.getElement) }}
-    />
+    <Line uuid={el.uuid} selected={ctx.selected} properties={el.properties} />
   ),
 
   geometry: "segment",
@@ -40,13 +42,14 @@ export default defineElement({
       ...(p.endBinding ? [{ key: "endBinding", uuid: p.endBinding.uuid }] : []),
     ],
 
-    // Resolve bound endpoints against `lookup` — the render/effective overlay.
-    resolve: (p, lookup) => resolveLineEndpoints(p, lookup),
+    // Resolve bound endpoints — the render/effective overlay. `geometryOf` comes
+    // from the registry so a target of ANY kind can be measured.
+    resolve: (p, getElement, geometryOf) => resolveLineEndpoints(p, getElement, geometryOf),
 
     // Freeze resolved endpoints into raw coords (a persistable patch), so a line
     // stays put when a binding is dropped instead of snapping to a stale coord.
-    bake: (p, lookup) => {
-      const r = resolveLineEndpoints(p, lookup)
+    bake: (p, getElement, geometryOf) => {
+      const r = resolveLineEndpoints(p, getElement, geometryOf)
       return { startX: r.startX, startY: r.startY, endX: r.endX, endY: r.endY }
     },
 

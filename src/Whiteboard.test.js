@@ -93,3 +93,43 @@ describe("custom element types through the public surface", () => {
     expect(html).not.toContain("g1")
   })
 })
+
+// Audit item 6: every drawing gesture serves any type that asks for it, not just
+// the built-in that happens to use it. The COMMIT path runs inside pointer
+// handlers and needs a DOM, so what's checked here is that such a type is
+// registered and reachable — the toolbar offers it, with its own shortcut.
+describe("custom types on non-box gestures", () => {
+  const inked = defineElement({
+    type: "inked",
+    geometry: "path",
+    render: () => null,
+    tool: { icon: () => null, shortcut: "k", create: "pen" },
+  })
+
+  const joined = defineElement({
+    type: "joined",
+    geometry: "segment",
+    render: () => null,
+    tool: { icon: () => null, shortcut: "j", create: "line" },
+    connector: { refs: () => [], resolve: () => ({}), bake: () => ({}), rebind: () => ({}) },
+  })
+
+  const TYPES = [inked, joined]
+
+  it("offers a pen-gesture type in the toolbar with its shortcut", () => {
+    expect(mount({ elementTypes: TYPES })).toContain('title="Inked (K)"')
+  })
+
+  it("offers a line-gesture type too", () => {
+    expect(mount({ elementTypes: TYPES })).toContain('title="Joined (J)"')
+  })
+
+  it("keeps the built-in tools alongside them", () => {
+    const html = mount({ elementTypes: TYPES })
+    expect(html).toContain('title="Rectangle (R)"')
+    // "Path", not "Pen": a tool's label is derived from the element TYPE id,
+    // because a definition has no way to give its tool a human name. That's
+    // audit item 32, and it's why the README and this tooltip disagree.
+    expect(html).toContain('title="Path (P)"')
+  })
+})

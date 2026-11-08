@@ -35,8 +35,20 @@
 //              element's initial properties are hardcoded in a tool.
 //   bindable   may a connector endpoint attach to it. Defaults to false.
 //   tool       creation affordance: { icon, shortcut, create }. `create` names the
-//              drawing gesture ("box" | "text" | "line" | "pen") — the toolbar and
-//              App's tool-hook activation are both derived from it.
+//              drawing gesture, and the toolbar and tool activation are both
+//              derived from it. Every gesture serves any type that asks for it —
+//              the engine commits an element of YOUR type with YOUR `defaults`.
+//              What the gesture decides is the SHAPE of the properties it writes,
+//              which is the contract to design your type around:
+//                "box"   startX/startY/endX/endY, the two dragged corners.
+//                         Wants geometry: "box".
+//                "text"  the same two corners; differs only in the click-without-
+//                         drag default size, and that the result is editable.
+//                "line"  startX/startY/endX/endY plus startBinding/endBinding,
+//                         each `{ uuid, side }` or null. Wants geometry: "segment"
+//                         and a `connector` facet to resolve them.
+//                "pen"   `points`, an array of world { x, y }. Wants
+//                         geometry: "path", the only kind that measures a list.
 //   preview    OPTIONAL. How this type looks as a drag ghost, in one of two forms:
 //              an OBJECT of property overrides merged over `defaults` and drawn by
 //              this type's own `render` (spread PREVIEW_STYLE from ./preview to

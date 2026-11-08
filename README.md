@@ -24,7 +24,7 @@ That has a practical payoff: any element type you can render as a DOM node — a
 - **Context menu** — right-click, with different menus for empty canvas, a single element (keyed by element type) and a multi-selection. Nested submenus, viewport-edge flipping, keyboard navigation.
 - **Properties panel** — schema-driven live editing of the selected element's geometry and style, including a font picker and connector routing controls.
 - **Element types** — rectangle, oval, line, text, and freehand ink. Three geometry kinds behind them (corner-box, directed segment, point list), each owning its own bounds/translate/resize/rotate, so a new kind is a new file rather than an edit to every transform.
-- **Custom element types** — a type is a `defineElement({...})` definition: its component, geometry kind, property schema, create-defaults, toolbar tool and drag ghost. Register it through the `elementTypes` prop and it draws, selects, resizes, rotates, binds and previews like a built-in. The sticky note in the demo is one, added with no engine edits.
+- **Custom element types** — a type is a `defineElement({...})` definition: its component, geometry kind, property schema, create-defaults, toolbar tool and drag ghost. Register it through the `elementTypes` prop and it draws, selects, resizes, rotates, binds and previews like a built-in. All four drawing gestures (box, text, line, freehand) serve any type that asks for one, and connectors can bind to a type of any geometry kind. The sticky note in the demo is one, added with no engine edits.
 - **Element rendering is memoised per element.** Dragging one shape re-renders that shape and any connector attached to it, not the whole document; panning and zooming don't touch the element layer at all.
 - **Freehand pen** — samples coalesced pointer events for sub-frame resolution and renders quadratics through point midpoints, so strokes stay smooth at speed instead of faceting.
 - **Editable text** — double-click to edit in place.
@@ -164,7 +164,7 @@ Toward an engine other people can build on:
 - [x] **`<Whiteboard>` API** — a `<Whiteboard defaultContent content onChange elements theme>` component. Uncontrolled (`defaultContent`) or fully controlled (`content` is what renders, so an edit only lands if you feed it back — see Usage), with an `onChange` readout; custom element types through `elementTypes` (dogfooded by the `sticky` example, registered this way, not built in); re-branding through `theme` / `--wb-*` CSS tokens. Each instance owns an isolated registry via `createRegistry` + `RegistryContext`.
 - [x] **Embeddability** — styles are scoped inside `Whiteboard.module.css` (no global `*`/`body` rules); the root fills its positioned parent rather than the viewport; keyboard shortcuts and the pointer session are per instance, so several whiteboards coexist on one page without sharing key handling or clicks; and pointer input is converted through the board's own rect, so it mounts anywhere — under a header, beside a sidebar, inside a scrolled container. The demo host carries a header on purpose, so the offset case is what `npm run dev` exercises.
 - [x] **Controlled mode** — `content` is what renders, exactly like a controlled `<input>`, so vetoing, filtering and read-only boards work by doing nothing; a declined edit rolls back its undo step too.
-- [ ] **Embedding hardening (next)** — `touch-action` for touch input, Cmd as well as Ctrl on macOS, the line/text/pen gestures for custom types (only `create: "box"` is generic today), and dev-mode validation of incoming content.
+- [ ] **Embedding hardening (next)** — `touch-action` for touch input, Cmd as well as Ctrl on macOS, and dev-mode validation of incoming content.
 - [ ] **Packaging** — Vite library mode, exports map, React as a peer dependency, a license
 - [ ] Z-order operations and grouping
 - [ ] Persistence and a serialization format
@@ -176,7 +176,7 @@ Things a consumer will hit today, most consequential first. The first group is w
 
 - **Mouse and trackpad only.** `touch-action` isn't set, so touch drags fight the page scroll, and there's no two-finger pinch — zoom is wheel-only.
 - **Shortcuts are Ctrl-only.** Cmd+Z, Cmd+C and friends don't match on macOS. Ctrl still works there.
-- **Only `create: "box"` is generic.** A custom type declaring the `line`, `text` or `pen` gesture gets the built-in type drawn instead of itself. Bind anchors also read box corners directly, so a bindable custom type on the `path` kind can't be bound to.
+- **Self-positioning types have no render helper.** `boxFrame` positions a box-shaped type, but one using the `line` or `pen` gesture must render its own `<svg>` from endpoints or a point list: bounding box, relative path data, the `data-uuid` hook and the `pointer-events` handling are all yours. Supported, but you write the path maths.
 - **Incoming content isn't validated.** Duplicate uuids or an element without `properties` fail deep inside rendering rather than at the prop.
 - **Text has no colour property**, and only six theme tokens exist; a light theme isn't achievable yet.
 - **The programmatic API is one callback.** `onSelectionChange` reports the selection; there is no way to select, move the camera or zoom-to-fit from outside yet. `onChange` fires on every pointermove of a drag with no end-of-gesture signal.

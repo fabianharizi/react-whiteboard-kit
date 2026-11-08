@@ -6,10 +6,12 @@
 // reader (render, bounds, marquee, panel) derives the effective endpoints from
 // the target's current geometry. Nothing here touches React or the DOM.
 //
-// The shared primitives this is built on (rad/deg/rotatePoint/bboxOf) live in
-// utils/geometry — they aren't line-specific and every kind of element needs them.
+// The shared primitives this is built on (rad/rotatePoint) live in utils/geometry
+// — they aren't line-specific and every kind of element needs them. Measuring a
+// binding target goes through that target's GEOMETRY KIND (see anchorPoint), so
+// nothing here assumes an element stores two corners.
 
-import { rad, rotatePoint, bboxOf } from "../geometry/primitives"
+import { rad, rotatePoint } from "../geometry/primitives"
 
 // Outward unit normals of each side, in the element's local (unrotated) frame.
 const NORMALS = {
@@ -20,18 +22,31 @@ const NORMALS = {
 }
 
 // World-space anchor of a binding side: the side's midpoint on the element's
-// bounding box, rotated with the element about its center. Side midpoints lie
+// bounding box, rotated with the element about its centre. Side midpoints lie
 // exactly on an oval's border, so ovals need no special case.
-export function anchorPoint(element, side) {
-  const box = bboxOf(element.properties)
-  const c = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 }
+//
+// `geometry` is the TARGET's geometry kind. This used to read `bboxOf(properties)`
+// and `properties.rotation` directly, which is a two-stored-corners assumption:
+// a bindable type on the `path` kind has no corners, so every anchor came out
+// NaN — even though hit-testing found the element correctly, because that already
+// went through the kind. Going through `bounds` / `centre` / `rotationOf` means
+// any kind can be bound to, and a stray `rotation` on a kind that bakes its
+// rotation into coordinates is correctly ignored rather than applied twice.
+export function anchorPoint(element, side, geometry) {
+  const box = geometry.bounds(element.properties)
+  const c = geometry.center(element.properties)
   const mid = {
     top:    { x: c.x, y: box.top },
     right:  { x: box.right, y: c.y },
     bottom: { x: c.x, y: box.bottom },
     left:   { x: box.left, y: c.y },
   }[side]
-  const rotation = element.properties.rotation ?? 0
+
+  // An unrecognised side has no midpoint; the centre is the honest answer and
+  // keeps a malformed binding from producing NaN coordinates.
+  if (!mid) return c
+
+  const rotation = geometry.rotationOf(element.properties)
   return rotation ? rotatePoint(mid, c, rotation) : mid
 }
 
@@ -47,16 +62,19 @@ const sideDir = (side, rotation) => {
   }
 }
 
-// Effective endpoints of a line. `lookup(uuid) → element | undefined` supplies
-// binding targets (pass `getElement`, or a closure over a Map). A missing or
-// dangling binding falls back to the stored coords — deleteElements bakes
-// coords before detaching, so dangling bindings shouldn't occur in practice.
-export function resolveLineEndpoints(properties, lookup) {
+// Effective endpoints of a line. `getElement(uuid) → element | undefined` supplies
+// binding targets, and `geometryOf(element) → kind` says how to measure one. A
+// missing or dangling binding falls back to the stored coords — deleteElements
+// bakes coords before detaching, so dangling bindings shouldn't occur in practice.
+export function resolveLineEndpoints(properties, getElement, geometryOf) {
   const resolve = (binding, x, y) => {
-    const target = binding ? lookup(binding.uuid) : undefined
+    const target = binding ? getElement(binding.uuid) : undefined
     if (!target) return { x, y, side: null, dir: null }
-    const a = anchorPoint(target, binding.side)
-    return { x: a.x, y: a.y, side: binding.side, dir: sideDir(binding.side, target.properties.rotation ?? 0) }
+
+    // The TARGET's kind, not the connector's — it's the target being measured.
+    const geometry = geometryOf(target)
+    const a = anchorPoint(target, binding.side, geometry)
+    return { x: a.x, y: a.y, side: binding.side, dir: sideDir(binding.side, geometry.rotationOf(target.properties)) }
   }
   const s = resolve(properties.startBinding, properties.startX, properties.startY)
   const e = resolve(properties.endBinding, properties.endX, properties.endY)

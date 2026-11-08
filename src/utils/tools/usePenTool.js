@@ -2,8 +2,11 @@ import { useRef } from 'react';
 import usePointer from '../hooks/usePointer';
 import UUID from '../methods/UUID'
 
-// This hook is used to implement the "Pen" tool — freehand ink, committed as a
-// `path` element holding the sampled points. It needs a condition to be active.
+// The freehand gesture, committed as the active type holding the sampled points.
+//
+// Serves ANY type declaring `create: "pen"`. Its output shape is `points`, an
+// array of world coordinates — which is why such a type wants `geometry: "path"`,
+// the only kind that measures a point list.
 //
 // Two things make it differ from the other drawing tools:
 //
@@ -25,7 +28,7 @@ import UUID from '../methods/UUID'
 // pointsPathD is what makes the result look continuous.
 const MIN_SAMPLE_DISTANCE = 2
 
-export default function usePenTool(registry, ref, active, toWorld, enablePreview, disablePreview, addElements, setActiveTool, session) {
+export default function usePenTool(registry, ref, active, type, toWorld, enablePreview, disablePreview, addElements, setActiveTool, session) {
   // The stroke being drawn, in world coords.
   const points = useRef([])
   // Last accepted sample in SCREEN coords, for the thinning test.
@@ -58,7 +61,7 @@ export default function usePenTool(registry, ref, active, toWorld, enablePreview
 
       // A fresh array each frame — React bails out of the re-render if the
       // preview state keeps the same array identity.
-      enablePreview("path", 0, 0, 0, 0, { points: [...points.current] })
+      enablePreview(type, 0, 0, 0, 0, { points: [...points.current] })
     },
     onUp: () => {
       const stroke = points.current
@@ -73,10 +76,10 @@ export default function usePenTool(registry, ref, active, toWorld, enablePreview
       if (stroke.length < 2) return
 
       addElements([{
-        type: "path",
-        uuid: UUID.generate("path"),
+        type,
+        uuid: UUID.generate(type.slice(0, 4)),
         // Registry create-defaults (stroke, opacity) plus the sampled stroke.
-        properties: { ...registry.definitionOf("path").defaults, points: stroke },
+        properties: { ...(registry.definitionOf(type)?.defaults ?? {}), points: stroke },
       }])
     }
   }, session)

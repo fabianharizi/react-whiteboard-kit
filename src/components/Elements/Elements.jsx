@@ -47,15 +47,21 @@ function Elements({ content, selectedElements, editing }) {
 
   const selected = useMemo(() => new Set(selectedElements), [selectedElements])
 
-  return content.map((element) => {
-    const definition = registry.elementOf(element)
+  return content.map((stored) => {
+    const definition = registry.elementOf(stored)
     // An unknown type renders nothing: a document can outlive the type set that
     // produced it, and that shouldn't take the canvas down.
     if (!definition) return null
 
+    // Connectors arrive with their bindings already resolved, so a definition's
+    // render never has to reach for the rest of the document. Returns the stored
+    // element BY IDENTITY for everything else, which is what keeps the memo
+    // below hitting for ordinary types.
+    const element = registry.resolveElement(stored, getElement)
+
     return (
       <ElementHost
-        key={element.uuid}
+        key={stored.uuid}
         render={definition.render}
         definition={definition}
         element={element}

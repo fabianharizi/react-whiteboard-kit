@@ -2,10 +2,14 @@ import { useRef } from 'react';
 import usePointer from '../hooks/usePointer';
 import UUID from '../methods/UUID'
 
-// This hook is used to implement the "Text" tool.
-// It needs a condition to be active.
+// The text-draw gesture: drag out a box, or click for a default-sized one.
+//
+// Serves ANY type declaring `create: "text"`. Its output shape is the two stored
+// corners, like the box gesture — what distinguishes it is the default size on a
+// click (wide and short, since text is a line of words) and that the commit is
+// expected to be editable in place.
 
-export default function useTextTool(registry, ref, active, toWorld, enablePreview, disablePreview, addElements, setActiveTool, session) {
+export default function useTextTool(registry, ref, active, type, toWorld, enablePreview, disablePreview, addElements, setActiveTool, session) {
   // World position of the pointerdown — the text box's anchored corner.
   const start = useRef({ x: 0, y: 0 })
 
@@ -18,10 +22,10 @@ export default function useTextTool(registry, ref, active, toWorld, enablePrevie
     onMove: (p) => {
       if(!p.hasDragged) return;
       const cur = toWorld(p.x, p.y)
-      // Preview under this tool's OWN type: the text definition decides what its
-      // ghost looks like (a dashed box), rather than this tool borrowing another
-      // type's name to get the look it wanted.
-      enablePreview("text", start.current.x, start.current.y, cur.x, cur.y)
+      // Preview under the ACTIVE type, so the definition being drawn decides what
+      // its ghost looks like (text's is a dashed box) rather than this tool
+      // borrowing another type's name to get the look it wanted.
+      enablePreview(type, start.current.x, start.current.y, cur.x, cur.y)
     },
     onUp: (p) => {
       const cur = toWorld(p.x, p.y)
@@ -33,10 +37,10 @@ export default function useTextTool(registry, ref, active, toWorld, enablePrevie
       }
 
       addElements([{
-        type: "text",
-        uuid: UUID.generate("text"),
+        type,
+        uuid: UUID.generate(type.slice(0, 4)),
         // Create-defaults come from the registry; the drawn box goes on top.
-        properties: { ...registry.definitionOf("text").defaults, ...coords },
+        properties: { ...(registry.definitionOf(type)?.defaults ?? {}), ...coords },
       }])
       disablePreview()
       setActiveTool("select")

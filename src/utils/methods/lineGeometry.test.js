@@ -1,8 +1,10 @@
 import { describe, it, expect, vi } from "vitest"
 import {
-  anchorPoint, resolveLineEndpoints,
+  anchorPoint as anchorIn, resolveLineEndpoints as resolveIn,
   buildRoute, decorateRoute, routeBounds, pathD, trianglePathD,
 } from "./lineGeometry"
+import box from "../geometry/box"
+import pathKind from "../geometry/path"
 
 // Characterisation tests: these lock in what the module does TODAY, ahead of the
 // geometry extraction. They are the safety net for that refactor, so a test that
@@ -23,6 +25,14 @@ const expectPoint = (actual, { x, y }) => {
   expect(actual.x).toBeCloseTo(x)
   expect(actual.y).toBeCloseTo(y)
 }
+
+// Both functions now measure a binding target through that target's GEOMETRY
+// KIND (audit item 7), so they take it as a parameter. Every target in the blocks
+// below is a box element, so these wrappers supply the box kind and the
+// assertions stay about the anchor maths rather than the plumbing. The dispatch
+// itself — and a target of a different kind — gets its own block at the end.
+const anchorPoint = (element, side) => anchorIn(element, side, box)
+const resolveLineEndpoints = (properties, getElement) => resolveIn(properties, getElement, () => box)
 
 describe("anchorPoint", () => {
   // 100x50 box from (0,0) to (100,50); centre (50,25).
@@ -449,4 +459,61 @@ describe("the Line.jsx render pipeline", () => {
       })
     }
   }
+})
+
+// Audit item 7. Anchors used to read the two stored corners directly, which is a
+// box-and-segment assumption: a bindable type on the `path` kind stores a point
+// list and no corners, so every anchor came out NaN — while hit-testing found the
+// element perfectly well, because that already went through the kind.
+describe("anchors across geometry kinds", () => {
+  // A bindable custom type measured by its points, not by corners it hasn't got.
+  const ink = {
+    uuid: "ink-1",
+    type: "sketch",
+    properties: { points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 50 }, { x: 0, y: 50 }] },
+  }
+
+  it("measures a point-list target from its points", () => {
+    expectPoint(anchorIn(ink, "left", pathKind), { x: 0, y: 25 })
+    expectPoint(anchorIn(ink, "right", pathKind), { x: 100, y: 25 })
+    expectPoint(anchorIn(ink, "top", pathKind), { x: 50, y: 0 })
+    expectPoint(anchorIn(ink, "bottom", pathKind), { x: 50, y: 50 })
+  })
+
+  // The old behaviour, reproduced deliberately: measure a point list as if it
+  // stored corners and every coordinate is NaN. This is what the fix removes.
+  it("would be NaN if measured as a box, which is what used to happen", () => {
+    const wrong = anchorIn(ink, "left", box)
+    expect(Number.isNaN(wrong.x)).toBe(true)
+    expect(Number.isNaN(wrong.y)).toBe(true)
+  })
+
+  it("resolves a connector bound to a point-list target", () => {
+    const out = resolveIn(
+      { startX: 1, startY: 2, endX: 3, endY: 4, endBinding: { uuid: "ink-1", side: "top" } },
+      () => ink,
+      () => pathKind,
+    )
+    expectPoint({ x: out.endX, y: out.endY }, { x: 50, y: 0 })
+    expect(out.endSide).toBe("top")
+  })
+
+  // The path kind bakes rotation into its points and reports none, so a stray
+  // `rotation` property must not be applied on top. Reading it off the element
+  // directly, as the old code did, would have turned the anchor twice.
+  it("ignores a stray rotation on a kind that reports none", () => {
+    const strayed = { ...ink, properties: { ...ink.properties, rotation: 90 } }
+    expectPoint(anchorIn(strayed, "top", pathKind), anchorIn(ink, "top", pathKind))
+  })
+
+  it("still rotates a target whose kind DOES store rotation", () => {
+    const turned = boxAt(0, 0, 100, 100, 90)
+    // top → right under a quarter turn.
+    expectPoint(anchorIn(turned, "top", box), { x: 100, y: 50 })
+  })
+
+  // A malformed binding shouldn't poison coordinates downstream.
+  it("returns the centre for an unrecognised side rather than NaN", () => {
+    expectPoint(anchorIn(boxAt(0, 0, 100, 50), "sideways", box), { x: 50, y: 25 })
+  })
 })

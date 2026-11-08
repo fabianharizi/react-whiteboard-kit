@@ -41,7 +41,7 @@ export function bindTargetAt(registry, content, worldPt, zoom = 1) {
     }
     const side = Object.keys(distances).reduce((a, b) => (distances[a] <= distances[b] ? a : b))
 
-    return { uuid: el.uuid, side, anchor: anchorPoint(el, side) }
+    return { uuid: el.uuid, side, anchor: anchorPoint(el, side, geometry) }
   }
   return null
 }
