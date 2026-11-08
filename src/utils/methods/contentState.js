@@ -94,6 +94,26 @@ export function adoptContent(state, content) {
   }
 }
 
+// The empty document. A SINGLE shared instance, which is the whole point: the
+// controlled reconciliation compares the incoming prop by IDENTITY, so handing
+// it a fresh `[]` on every render would look like the parent replacing the
+// document every render — resetting undo history each time. Anything that
+// "simplifies" contentOrEmpty to `value ?? []` reintroduces exactly that.
+export const EMPTY_CONTENT = []
+
+// A host loading a document asynchronously passes null (or nothing) before it
+// arrives, which is ordinary React — and used to crash on the first render,
+// because `content={null}` reads as controlled and then every reader called
+// `.map` on it.
+//
+// Null means "controlled, and I have nothing YET". It deliberately does not mean
+// "uncontrolled": that would flip the component into controlled mode once the
+// data landed, and switching mid-life isn't supported — the board would also
+// briefly accept edits it was about to throw away.
+export function contentOrEmpty(value) {
+  return value ?? EMPTY_CONTENT
+}
+
 // Do two selections name the same elements in the same order? Every transition
 // that touches selection builds a fresh array (filter always does), so identity
 // can't answer "did the selection actually change" — clicking the already

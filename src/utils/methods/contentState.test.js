@@ -200,6 +200,35 @@ describe("adoptContent", () => {
   })
 })
 
+// `content={null}` while a document loads used to crash on the first render.
+describe("contentOrEmpty", () => {
+  it("passes a real array straight through", () => {
+    const content = [rect("a")]
+    expect(ops.contentOrEmpty(content)).toBe(content)
+  })
+
+  it("turns null and undefined into an empty document", () => {
+    expect(ops.contentOrEmpty(null)).toEqual([])
+    expect(ops.contentOrEmpty(undefined)).toEqual([])
+  })
+
+  // THE non-obvious invariant. Controlled reconciliation compares the incoming
+  // prop by identity, so a fresh `[]` each render would read as the parent
+  // replacing the document every render and reset undo history each time.
+  // Anything that rewrites this as `value ?? []` reintroduces that.
+  it("returns the SAME empty array every time", () => {
+    expect(ops.contentOrEmpty(null)).toBe(ops.contentOrEmpty(undefined))
+    expect(ops.contentOrEmpty(null)).toBe(ops.EMPTY_CONTENT)
+  })
+
+  // It is not a validator — a wrong-typed value is item 11's problem, and
+  // silently swallowing it here would hide the mistake instead of reporting it.
+  it("does not try to coerce a non-array", () => {
+    const notContent = { nope: true }
+    expect(ops.contentOrEmpty(notContent)).toBe(notContent)
+  })
+})
+
 // Selection is reported to the host through onSelectionChange, so "did it
 // actually change" has to be a value question, not an identity one.
 describe("sameSelection", () => {

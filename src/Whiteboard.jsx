@@ -45,6 +45,8 @@ const DEFAULT_FONTS = SYSTEM_FONTS;
 //                    when the parent feeds an edit back. Declining one, filtering
 //                    it, or ignoring it entirely (a read-only board) all work by
 //                    doing nothing. When present it wins over defaultContent.
+//                    `null` is controlled with an empty document, so a host can
+//                    pass it while loading; `undefined` is uncontrolled.
 //   onChange(content) called whenever content changes (not on mount). In
 //                    controlled use this is the ONLY way the canvas changes:
 //                    store what it hands you, or don't, and that's the answer.

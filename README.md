@@ -97,7 +97,7 @@ function App() {
 }
 ```
 
-Uncontrolled by default (`defaultContent` + `onChange`). Pass `content` for **controlled** use, which works the way a controlled `<input>` does: the prop is what renders, so the canvas only moves when you feed an edit back through `onChange`. Ignoring an edit, filtering it, or dropping it entirely — a read-only board — all work by simply not storing it. `onChange` fires on internal edits only, so content you pass in never echoes back out; replacing content from outside resets undo history, since the stack describes a document you discarded. Switching between controlled and uncontrolled mid-life isn't supported.
+Uncontrolled by default (`defaultContent` + `onChange`). Pass `content` for **controlled** use, which works the way a controlled `<input>` does: the prop is what renders, so the canvas only moves when you feed an edit back through `onChange`. Loading a document asynchronously? `content={null}` is controlled with an empty canvas, so you can pass it before the data lands; `undefined` means uncontrolled. Ignoring an edit, filtering it, or dropping it entirely — a read-only board — all work by simply not storing it. `onChange` fires on internal edits only, so content you pass in never echoes back out; replacing content from outside resets undo history, since the stack describes a document you discarded. Switching between controlled and uncontrolled mid-life isn't supported.
 
 ```jsx
 const [content, setContent] = useState([]);

@@ -27,20 +27,27 @@ import { emptyHistory, record, travel, canUndo as hasPast, canRedo as hasFuture 
 // controlled <input> (or React Flow's nodes/onNodesChange).
 //
 // Left undefined, the hook is uncontrolled and owns content from `start`.
-// Switching between the two mid-life isn't supported.
+// Switching between the two mid-life isn't supported. Passing NULL is controlled
+// with an empty document, which is what a host loading asynchronously wants.
 //
 // `onChange(content)` fires on INTERNAL edits only (draws, drags, deletes, undo),
 // from `apply` — never from the reconciliation below — so content arriving from
 // the parent doesn't echo back out and a parent that clones can't loop.
 export default function useContent(registry, start, controlledContent = undefined, onChange = undefined, onSelectionChange = undefined){
+  // `undefined` is uncontrolled, matching every controlled React input. NULL is
+  // controlled-but-empty — see contentOrEmpty for why it must not mean
+  // uncontrolled. Both normalise to the one shared empty array so the
+  // reconciliation below doesn't read a fresh identity as a replacement.
   const isControlled = controlledContent !== undefined
+  const incoming = isControlled ? ops.contentOrEmpty(controlledContent) : undefined
+  const initial = ops.contentOrEmpty(start)
 
   // The uncontrolled backing store. Never read while controlled.
-  const [ownContent, setOwnContent] = useState(start)
+  const [ownContent, setOwnContent] = useState(initial)
 
   // In controlled mode the prop is the state. This is the whole of "controlled":
   // there is no second copy that could disagree with the parent.
-  const content = isControlled ? controlledContent : ownContent
+  const content = isControlled ? incoming : ownContent
 
   // Selection is always the hook's own, in both modes — it's view state, not
   // document state, and a parent driving content shouldn't have to carry it.
@@ -60,13 +67,18 @@ export default function useContent(registry, start, controlledContent = undefine
   // In controlled mode the mirror runs OPTIMISTICALLY ahead of the parent for
   // exactly that reason — and the reconciliation effect below pulls it back to
   // the prop at the end of every render, which is how a declined edit is undone.
-  const live = useRef({ content: start, selection: [] })
+  // Starts at whatever is RENDERING, which in controlled mode is the prop and
+  // not `start` — otherwise the mirror would open out of step with the canvas.
+  const live = useRef({ content: isControlled ? incoming : initial, selection: [] })
 
   // The last content handed to onChange, and the last prop value reconciled.
   // Together they tell an accepted edit from a veto from an outright external
   // replacement (see classifyIncoming).
   const emitted = useRef(null)
-  const synced = useRef(controlledContent)
+  // The NORMALISED value, not the raw prop: starting this at a raw `null` would
+  // make the first reconciliation classify the empty document as a "replaced"
+  // one and reset a history that doesn't exist yet.
+  const synced = useRef(incoming)
 
   // The undo stack as it was BEFORE the edit currently awaiting the parent's
   // answer. In controlled mode an edit is a proposal until the parent feeds it
