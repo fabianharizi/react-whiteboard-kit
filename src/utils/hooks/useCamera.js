@@ -1,18 +1,20 @@
 import { useState, useRef, useEffect } from "react";
+import { clampZoom, clientToWorld, zoomAround, MIN_ZOOM, MAX_ZOOM } from "../methods/camera";
 
 // The camera owns the viewport: pan (x, y) and zoom. The world div is rendered
-// with `translate(x, y) scale(zoom)`, so:
+// with `translate(x, y) scale(zoom)` INSIDE the board, so pan is in BOARD space
+// — relative to the board element's top-left, not the viewport's.
 //
-//   screen = world * zoom + pan        world = (screen - pan) / zoom
+// That distinction is the whole reason this hook measures the board. Pointer
+// events report client (viewport) coordinates, so every absolute conversion has
+// to subtract the board's own position first. The arithmetic lives in
+// methods/camera.js, which documents the three spaces and is unit-tested; this
+// file is only the React state, the DOM measurement, and the wheel listener.
 //
-// Elements are stored in world coordinates; this hook is the only place that
-// converts between the two spaces.
+// Deltas (panBy) need no conversion: a difference of two client points equals
+// the difference of the same two board points.
 
-const MIN_ZOOM = 0.1;
-const MAX_ZOOM = 8;
 const WHEEL_ZOOM_SPEED = 0.002;   // exp(-deltaY * k): ~1.22x per wheel notch
-
-const clampZoom = (z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
 export default function useCamera(boardRef) {
   const [camera, setCameraState] = useState({ x: 0, y: 0, zoom: 1 });
@@ -25,37 +27,39 @@ export default function useCamera(boardRef) {
     setCameraState(cameraRef.current);
   };
 
-  // Screen (viewport) point -> world point, using the live camera.
-  const toWorld = (sx, sy) => {
-    const cam = cameraRef.current;
-    return { x: (sx - cam.x) / cam.zoom, y: (sy - cam.y) / cam.zoom };
-  };
+  // Where the board currently sits in the viewport. Read per call rather than
+  // cached: it changes with layout, page scroll and any ancestor moving, and
+  // there is no single event that covers all three. One getBoundingClientRect
+  // per conversion is a cheap read when layout is clean, which it is at the
+  // start of a pointer handler.
+  //
+  // A zero rect when the board is gone reproduces the old behaviour rather than
+  // throwing — toWorld used to touch no DOM at all, so a caller holding a stale
+  // closure must not start crashing.
+  const boardRect = () => boardRef.current?.getBoundingClientRect() ?? { left: 0, top: 0 };
+
+  // CLIENT point (what a pointer event reports) → world point.
+  const toWorld = (clientX, clientY) =>
+    clientToWorld(clientX, clientY, boardRect(), cameraRef.current);
 
   const panBy = (dx, dy) => setCamera(cam => ({ ...cam, x: cam.x + dx, y: cam.y + dy }));
 
-  // Multiply zoom by `factor`, anchored at a screen point: the world point under
-  // that pixel stays under it (pan is re-derived from the new zoom).
-  const zoomAt = (sx, sy, factor) => setCamera(cam => {
-    const zoom = clampZoom(cam.zoom * factor);
-    const wx = (sx - cam.x) / cam.zoom;
-    const wy = (sy - cam.y) / cam.zoom;
-    return { zoom, x: sx - wx * zoom, y: sy - wy * zoom };
-  });
-
-  // Absolute zoom, anchored at the viewport center (buttons / shortcuts / reset).
-  const zoomTo = (zoom) => {
-    const board = boardRef.current;
-    zoomAtPoint(board.offsetWidth / 2, board.offsetHeight / 2, zoom);
+  // Multiply the zoom, anchored at a CLIENT point: the world point under that
+  // pixel stays under it.
+  const zoomByAt = (clientX, clientY, factor) => {
+    const rect = boardRect();
+    setCamera(cam => zoomAround(cam, clientX - rect.left, clientY - rect.top, cam.zoom * factor));
   };
 
-  const zoomAtPoint = (sx, sy, zoom) => setCamera(cam => {
-    const z = clampZoom(zoom);
-    const wx = (sx - cam.x) / cam.zoom;
-    const wy = (sy - cam.y) / cam.zoom;
-    return { zoom: z, x: sx - wx * z, y: sy - wy * z };
-  });
+  // Absolute zoom, anchored at the board's centre (buttons / shortcuts / reset).
+  // offsetWidth/Height are already board-space, so they need no conversion.
+  const zoomTo = (zoom) => {
+    const board = boardRef.current;
+    if (!board) return;
+    setCamera(cam => zoomAround(cam, board.offsetWidth / 2, board.offsetHeight / 2, zoom));
+  };
 
-  // Start with the world origin (0,0) at the viewport center — where the old
+  // Start with the world origin (0,0) at the board's centre — where the old
   // scroll model centered its canvas, so existing content appears in place.
   useEffect(() => {
     const board = boardRef.current;
@@ -73,7 +77,7 @@ export default function useCamera(boardRef) {
       e.preventDefault();
 
       if (e.ctrlKey || e.metaKey) {
-        zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * WHEEL_ZOOM_SPEED));
+        zoomByAt(e.clientX, e.clientY, Math.exp(-e.deltaY * WHEEL_ZOOM_SPEED));
       } else if (e.shiftKey) {
         // Mouse wheels only report deltaY; trackpads report deltaX directly.
         panBy(-(e.deltaX || e.deltaY), 0);
@@ -89,10 +93,13 @@ export default function useCamera(boardRef) {
 
   return {
     "camera": camera,
-    "cameraRef": cameraRef,
     "panBy": panBy,
-    "zoomAt": zoomAt,
     "zoomTo": zoomTo,
     "toWorld": toWorld
   };
 }
+
+// Re-exported so callers that care about the zoom range don't reach into the
+// math module. MIN_ZOOM/MAX_ZOOM/clampZoom live there because they're part of
+// the same arithmetic the tests cover.
+export { MIN_ZOOM, MAX_ZOOM, clampZoom };

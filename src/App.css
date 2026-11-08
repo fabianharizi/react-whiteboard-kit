@@ -1,12 +1,50 @@
 /* Demo-host styling only. The engine's own styles are scoped inside
-   Whiteboard.module.css; this is just the page that hosts it — a full-viewport
-   container with the browser's default margin removed. A real embedder styles
-   their own container instead. */
+   Whiteboard.module.css; this is just the page that hosts it. A real embedder
+   styles their own container instead. */
 body {
   margin: 0;
 }
 
-.host {
-  width: 100vw;
+/* The board is deliberately NOT at the viewport's top-left. It used to be, and
+   that hid a real bug for most of this project's life: pointer input was
+   converted as if client coordinates were board coordinates, so any offset threw
+   off every draw, marquee, bind and cursor-anchored zoom — invisibly, because
+   drag deltas cancel the offset out. A full-viewport demo can never catch that.
+   The header below exists so `npm run dev` exercises the embedded case by
+   default. Delete it and the demo still works; it just stops being a test. */
+.page {
+  display: flex;
+  flex-direction: column;
   height: 100vh;
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 18px;
+  height: 56px;
+  box-sizing: border-box;
+  background-color: #000a0a;
+  border-bottom: 1px solid #ffffff1a;
+  color: #e8e8e8;
+  font-family: system-ui, sans-serif;
+}
+
+.header strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.header span {
+  font-size: 12px;
+  color: #ffffff66;
+}
+
+/* min-height: 0 so the flex child can actually shrink; without it the board
+   overflows the page instead of filling what's left of it. */
+.host {
+  flex: 1;
+  min-height: 0;
 }

@@ -44,8 +44,18 @@ const DEMO_CONTENT = [
 
 export default function App(){
   return (
-    <div className="host">
-      <Whiteboard defaultContent={DEMO_CONTENT} elementTypes={ELEMENT_TYPES} fonts={FONTS} />
+    <div className="page">
+      {/* Not decoration: it pushes the board off the viewport's top-left, which
+          is the layout a real embedder has and the one that used to be broken.
+          See the note in App.css. */}
+      <header className="header">
+        <strong>react-whiteboard-kit</strong>
+        <span>demo host — the board sits below this bar on purpose</span>
+      </header>
+
+      <div className="host">
+        <Whiteboard defaultContent={DEMO_CONTENT} elementTypes={ELEMENT_TYPES} fonts={FONTS} />
+      </div>
     </div>
   )
 }
