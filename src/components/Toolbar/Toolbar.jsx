@@ -8,7 +8,7 @@ import formatShortcut from '../../utils/methods/formatShortcut'
 // same logic (audit item 25). That matters now `mod` exists: a hand-rolled
 // formatter would render a custom type's "mod+k" as "Mod+K".
 function label(tool){
-  const name = tool.id[0].toUpperCase() + tool.id.slice(1);
+  const name = tool.label ?? tool.id[0].toUpperCase() + tool.id.slice(1);
   const key = formatShortcut(tool.shortcut);
   return key ? `${name} (${key})` : name;
 }

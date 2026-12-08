@@ -34,7 +34,11 @@
 //   defaults   create-time properties; the drawing tools read these so no created
 //              element's initial properties are hardcoded in a tool.
 //   bindable   may a connector endpoint attach to it. Defaults to false.
-//   tool       creation affordance: { icon, shortcut, create }. `create` names the
+//   tool       creation affordance: { icon, label, shortcut, create }. `label` is
+//              OPTIONAL and is what the toolbar shows; without it the TYPE id is
+//              capitalised, which is an internal name rather than a human one
+//              (`path` is the pen; `flowchart-node` would read
+//              "Flowchart-node"). `create` names the
 //              drawing gesture, and the toolbar and tool activation are both
 //              derived from it. Every gesture serves any type that asks for it —
 //              the engine commits an element of YOUR type with YOUR `defaults`.

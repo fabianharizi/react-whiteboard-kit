@@ -31,5 +31,7 @@ export default defineElement({
   // reads as a rendering fault.
   preview: { ...PREVIEW_STYLE, strokeStyle: "solid" },
 
-  tool: { icon: PenTool, shortcut: "p", create: "pen" },
+  // `label` because the type is "path" but the tool has always been the pen —
+  // every doc calls it that, and the tooltip used to disagree with them.
+  tool: { icon: PenTool, label: "Pen", shortcut: "p", create: "pen" },
 })

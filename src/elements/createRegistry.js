@@ -110,6 +110,10 @@ export function createRegistry(definitions) {
     NAVIGATION,
     DEFINITIONS.filter(d => d.tool).map(d => ({
       id: d.type,
+      // Optional. Without it the toolbar capitalises the TYPE id, which is an
+      // internal name: the freehand tool read "Path" while every doc called it
+      // the pen, and a custom `flowchart-node` would read "Flowchart-node".
+      label: d.tool.label,
       icon: d.tool.icon,
       shortcut: d.tool.shortcut,
     })),

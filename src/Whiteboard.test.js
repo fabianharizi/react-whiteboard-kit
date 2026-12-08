@@ -127,9 +127,8 @@ describe("custom types on non-box gestures", () => {
   it("keeps the built-in tools alongside them", () => {
     const html = mount({ elementTypes: TYPES })
     expect(html).toContain('title="Rectangle (R)"')
-    // "Path", not "Pen": a tool's label is derived from the element TYPE id,
-    // because a definition has no way to give its tool a human name. That's
-    // audit item 32, and it's why the README and this tooltip disagree.
-    expect(html).toContain('title="Path (P)"')
+    // "Pen", not "Path": the type id is `path`, but the definition declares
+    // `tool.label` so the toolbar shows the name every doc uses (audit item 32).
+    expect(html).toContain('title="Pen (P)"')
   })
 })
