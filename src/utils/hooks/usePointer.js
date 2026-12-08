@@ -26,6 +26,21 @@ import { useRef, useEffect } from "react";
 const DOUBLE_MS = 400;
 const DOUBLE_SLOP = 6;          // screen px — a double-click may drift slightly
 
+// A finger is not a mouse. Two taps meant as ONE gesture land tens of pixels
+// apart and a little further apart in time, so the 6px window above made
+// double-tap effectively unreachable on touch — which meant double-tap-to-edit,
+// the main thing anyone does to a sticky note, simply didn't work there.
+const TOUCH_DOUBLE_MS = 500;
+const TOUCH_DOUBLE_SLOP = 24;
+
+// Which input PANS the canvas on a one-finger drag, and which draws a marquee.
+//
+// Touch pans: that's the Figma model the engine follows. A mouse marqueeing is
+// obvious; a PEN marqueeing is the non-obvious half, and deliberate — a stylus
+// is a drawing instrument, so making it pan would take the one input that most
+// wants to draw and hand it the one gesture that can't.
+export const pansOnDrag = (pointerType) => pointerType === "touch";
+
 // ...but shared across the WHITEBOARD, not the module. That's what a session is:
 // the state every usePointer on one canvas has to agree about, scoped so two
 // whiteboards on a page can't see each other's. <Whiteboard> makes one and hands
@@ -47,9 +62,16 @@ export function createPointerSession() {
   return {
     // Does this click pair with the previous one? Consumes the pair when it
     // does, so a third click opens a fresh one rather than chaining.
-    pairClick(x, y, now) {
-      const isDouble = now - lastClick.time < DOUBLE_MS
-        && Math.hypot(x - lastClick.x, y - lastClick.y) < DOUBLE_SLOP;
+    //
+    // `pointerType` widens both windows for a finger (see the constants above).
+    // Omitted, it behaves as a mouse — which keeps every existing caller and
+    // test honest about what they're describing.
+    pairClick(x, y, now, pointerType) {
+      const coarse = pansOnDrag(pointerType);
+      const isDouble =
+        now - lastClick.time < (coarse ? TOUCH_DOUBLE_MS : DOUBLE_MS)
+        && Math.hypot(x - lastClick.x, y - lastClick.y) < (coarse ? TOUCH_DOUBLE_SLOP : DOUBLE_SLOP);
+
       lastClick = isDouble ? { time: 0, x: 0, y: 0 } : { time: now, x, y };
       return isDouble;
     },
@@ -76,7 +98,10 @@ export default function usePointer(ref, callback, session = UNOWNED_SESSION) {
     x: 0,
     y: 0,
     hasDragged: false,
-    target: null
+    target: null,
+    // Mouse until an event says otherwise, so a tool that branches on it before
+    // any press behaves like the desktop rather than like a phone.
+    pointerType: "mouse"
   });
 
   const latestCallback = useRef(callback);
@@ -131,6 +156,12 @@ export default function usePointer(ref, callback, session = UNOWNED_SESSION) {
         hasDragged: false,
         target: e.target,
         shiftKey: e.shiftKey,
+        // The one thing every tool can branch on to tell a finger from a mouse
+        // from a stylus. Carried on the snapshot rather than read from the event
+        // so a tool sees it in onUp and onClick too, where the event may be a
+        // plain MouseEvent (`click` only became a PointerEvent recently, and not
+        // everywhere).
+        pointerType: e.pointerType || "mouse",
     }, setCursor, e);
   };
 
@@ -161,6 +192,7 @@ export default function usePointer(ref, callback, session = UNOWNED_SESSION) {
         y: e.clientY,
         hasDragged: pointer.current.isDown && Math.hypot(e.clientX - pointer.current.startX, e.clientY - pointer.current.startY) > 4,
         shiftKey: e.shiftKey,
+        pointerType: e.pointerType || pointer.current.pointerType,
     }, setCursor, e)
   };
 
@@ -225,7 +257,10 @@ export default function usePointer(ref, callback, session = UNOWNED_SESSION) {
 
     // Second click of a pair, close enough in time and space? Consume the pair
     // (so a third click opens a fresh one) and report a double-click.
-    const isDouble = session.pairClick(e.clientX, e.clientY, performance.now());
+    // The type recorded at POINTERDOWN, not `e.pointerType`: a `click` is only
+    // a PointerEvent in newer browsers, so reading it off this event would
+    // silently fall back to mouse timings on the ones that matter most here.
+    const isDouble = session.pairClick(e.clientX, e.clientY, performance.now(), pointer.current.pointerType);
 
     // Deliberately leaves isDown alone (false since the pointerup): a click is
     // not a gesture in progress, and re-marking it down would re-arm the

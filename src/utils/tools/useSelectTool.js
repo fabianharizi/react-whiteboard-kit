@@ -1,29 +1,65 @@
 import { useRef } from 'react';
-import usePointer from '../hooks/usePointer';
+import usePointer, { pansOnDrag } from '../hooks/usePointer';
 
 // This hook is used to implement the "Select" tool.
-// Click selects one element (empty canvas deselects); dragging draws a marquee
-// and selects every element it overlaps. Both paths go through selectElements.
+//
+// A TAP selects one element, and on empty canvas deselects. What a DRAG does
+// depends on the input (see pansOnDrag): a mouse or stylus draws a marquee and
+// selects everything it overlaps; a FINGER pans the canvas, which is the Figma
+// model — one finger moves the board.
+//
+// Dragging a SELECTED element still moves it, with no arbitration needed here:
+// that press lands on the SelectionBox overlay, which has its own pointer
+// handling. Only empty canvas and unselected elements reach this hook, so
+// "one finger pans, but drags the thing you've selected" falls out of the
+// existing routing rather than being special-cased.
+//
 // Marquee bounds come from the passed `registry` (a connector's endpoints
 // resolve, then the element's geometry kind gives the box).
 
-export default function useSelectTool(registry, ref, active, content, selectElements, toWorld, enablePreview, disablePreview, session) {
+export default function useSelectTool(registry, ref, active, content, selectElements, toWorld, panBy, enablePreview, disablePreview, session) {
   // World position of the pointerdown — the marquee's anchored corner.
   const start = useRef({ x: 0, y: 0 })
+
+  // Last screen position of a pan. Panning applies INCREMENTAL deltas rather
+  // than a total offset, because the camera moves under the pointer as it goes —
+  // the same reason useMoveTool does.
+  const last = useRef({ x: 0, y: 0 })
+
+  // Decided once at pointerdown and held for the whole gesture, so a drag can't
+  // change its mind halfway through.
+  const panning = useRef(false)
 
   usePointer(ref, {
     active: active,
     cursor: "default",
     onDown: (p) => {
+      panning.current = pansOnDrag(p.pointerType)
       start.current = toWorld(p.x, p.y)
+      last.current = { x: p.x, y: p.y }
     },
     onMove: (p) => {
       if(!p.hasDragged) return;
+
+      if (panning.current) {
+        panBy(p.x - last.current.x, p.y - last.current.y)
+        last.current = { x: p.x, y: p.y }
+        return
+      }
+
       const cur = toWorld(p.x, p.y)
       enablePreview("select", start.current.x, start.current.y, cur.x, cur.y)
     },
     onUp: (p) => {
       disablePreview()
+
+      // A pan selects nothing — it moved the camera, not a marquee. The tap that
+      // deselects is handled in onClick, which usePointer skips after a drag, so
+      // panning never clears the selection either.
+      if (panning.current) {
+        panning.current = false
+        return
+      }
 
       // A plain click is handled in onClick; only a drag marquees.
       if (!p.hasDragged) return;

@@ -164,7 +164,7 @@ export default function Whiteboard({ defaultContent = [], content, onChange, onS
   // (Rules of Hooks).
   const create = registry.definitionOf(activeTool)?.tool?.create;
 
-  useSelectTool(registry, boardRef, activeTool === 'select', liveContent, selectElements, toWorld, enablePreview, disablePreview, pointerSession)
+  useSelectTool(registry, boardRef, activeTool === 'select', liveContent, selectElements, toWorld, panBy, enablePreview, disablePreview, pointerSession)
   useMoveTool(boardRef, activeTool === 'move', panBy, pointerSession)
   useBoxTool(registry, boardRef, create === 'box', activeTool, toWorld, enablePreview, disablePreview, addElements, setActiveTool, pointerSession)
   useLineTool(registry, boardRef, create === 'line', activeTool, hitTest, toWorld, enablePreview, disablePreview, addElements, setActiveTool, pointerSession)

@@ -37,7 +37,7 @@ That has a practical payoff: any element type you can render as a DOM node — a
 
 **Commands** — `Delete`/`Backspace` delete · `Ctrl+C` copy · `Ctrl+X` cut · `Ctrl+V` paste · `Ctrl+D` duplicate · `Ctrl+Z` / `Ctrl+Shift+Z` undo / redo · `Ctrl+=` / `Ctrl+-` / `Ctrl+0` zoom in / out / reset
 
-**Cmd works wherever Ctrl does**, so these are native on a Mac; the engine accepts either rather than guessing your platform.
+**Cmd works wherever Ctrl does**, so these are native on a Mac; the engine accepts either rather than guessing your platform. On touch, see [Touch and mobile](#touch-and-mobile) — one finger pans and a tap selects.
 
 ---
 
@@ -175,11 +175,22 @@ Toward an engine other people can build on:
 - [ ] Persistence and a serialization format
 - [ ] TypeScript, once the API has settled
 
+## Touch and mobile
+
+The gesture model is Figma's: **one finger pans**, a tap selects, and dragging a selected element moves it. Double-tap an element to edit its text. Which gesture a drag performs is decided by the *input*, not the device, so a desktop with a touchscreen still draws a marquee with its mouse, and a **stylus draws rather than pans** — a pen is a drawing instrument.
+
+Still missing, and being worked through in order:
+
+- **No pinch-to-zoom.** Use the zoom bar; zoom is otherwise wheel and Ctrl/⌘+wheel only.
+- **No marquee multi-select on touch**, since one finger now pans. Tap selects one element at a time.
+- **No commands without a keyboard.** Delete, copy, paste, undo and redo are keyboard-bound, and the context menu needs a right-click, so a tablet with no keyboard can draw and move but not delete.
+- **Touch targets are mouse-sized.** Resize and endpoint handles are around 18 to 20 pixels against a 44 pixel guideline.
+- **The panels assume a desktop.** The properties panel is a fixed 260 pixels and the toolbar overflows below roughly 360 pixels wide.
+
 ## Known limitations
 
 Things a consumer will hit today, most consequential first. The first group is what the *Embedding hardening* roadmap item covers.
 
-- **No pinch-to-zoom.** Touch drags work, but zoom is wheel and Ctrl/⌘+wheel only, so a touch-only device can pan and draw but not zoom.
 - **Self-positioning types have no render helper.** `boxFrame` positions a box-shaped type, but one using the `line` or `pen` gesture must render its own `<svg>` from endpoints or a point list: bounding box, relative path data, the `data-uuid` hook and the `pointer-events` handling are all yours. Supported, but you write the path maths.
 - **The panels are dark by design.** The canvas is fully themeable, so a light `surface` works and text, selection handles and the bind marker all follow their tokens. The side panel, toolbar and context menu keep around twenty hardcoded shades and declare `color-scheme: dark`, so light chrome isn't available yet.
 - **The programmatic API is one callback.** `onSelectionChange` reports the selection; there is no way to select, move the camera or zoom-to-fit from outside yet. `onChange` fires on every pointermove of a drag with no end-of-gesture signal.
