@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as ops from "../methods/contentState";
 import { classifyIncoming } from "../methods/contentState";
+import { reportContent } from "../methods/validateContent";
 import { emptyHistory, record, travel, canUndo as hasPast, canRedo as hasFuture } from "../methods/history";
 
 // This hook is used to keep track of the contents of the canvas.
@@ -52,6 +53,14 @@ export default function useContent(registry, start, controlledContent = undefine
   // Selection is always the hook's own, in both modes — it's view state, not
   // document state, and a parent driving content shouldn't have to carry it.
   const [selectedElements, setSelectedElements] = useState([])
+
+  // Check the content the board OPENED with, once. Covers `defaultContent` in
+  // uncontrolled mode and the first `content` in controlled mode; everything
+  // after that is either ours or caught by the reconciliation below.
+  useEffect(() => {
+    reportContent(isControlled ? incoming : initial, registry, isControlled ? "content" : "defaultContent")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Latest-refs for the callbacks so inline ones don't need to be stable.
   const onChangeRef = useRef(onChange)
@@ -151,6 +160,12 @@ export default function useContent(registry, start, controlledContent = undefine
     // the undo stack. Only "accepted" leaves it alone.
     switch (classifyIncoming(content, synced.current, emitted.current)) {
       case "replaced":
+        // Content from outside, so it's worth checking — and ONLY here. An
+        // `accepted` verdict is content we just emitted, and in controlled mode
+        // that arrives on every frame of a drag, so validating the prop on every
+        // change would mean an O(n) scan per frame.
+        reportContent(content, registry, "content")
+
         // The stack describes a document the parent has thrown away.
         history.current = emptyHistory()
         pendingHistory.current = null
@@ -185,7 +200,7 @@ export default function useContent(registry, start, controlledContent = undefine
       setSelectedElements(live.current.selection)
       onSelectionChangeRef.current?.(live.current.selection)
     }
-  }, [content, syncTick, isControlled])
+  }, [content, syncTick, isControlled, registry])
 
   // Move the stack to `next`, remembering where it was so controlled mode can
   // put it back if the parent declines the edit that caused the move. In
