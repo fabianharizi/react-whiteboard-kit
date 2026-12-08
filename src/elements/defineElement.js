@@ -60,6 +60,20 @@
 //              with the same signature as `render`, when the ghost should draw
 //              something other than the element itself. Omit it and the ghost IS
 //              the element, rendered from `defaults` — WYSIWYG, and the default.
+//   editing    OPTIONAL. `{ property }` — declares the type EDITABLE IN PLACE and
+//              names the property a double-click edits. Without it, a
+//              double-click does nothing.
+//              Two things used to be hardcoded instead, and both were wrong for
+//              anything but the built-in text: `Whiteboard` gated editing on
+//              `type === "text"`, and `Board` wrote every edit to a property
+//              literally called `content`. So the sticky-note EXAMPLE, which
+//              holds its words in `text`, couldn't be edited by double-clicking
+//              it — and lifting only the gate would have written to the wrong
+//              property.
+//              The engine decides WHEN a session is live and where the write
+//              goes; the definition's `render` decides what an editor LOOKS like,
+//              via `ctx.editing` (`{ uuid, onChange(value), onEnd() }`), handed
+//              only to the element the session names.
 //   connector  OPTIONAL. For an element defined by its attachments (a line): the
 //              { refs, resolve, bake, rebind } the engine calls (as the registry
 //              methods built in createRegistry.js) to resolve endpoints and keep

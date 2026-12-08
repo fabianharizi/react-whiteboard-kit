@@ -17,11 +17,19 @@ export default function Board({boardRef, content, camera, toWorld, preview, sele
 
   // The in-place edit session, assembled here because Board already owns the
   // write path. Edits go through updateElements like every other mutation.
-  const editing = editingElement && {
+  //
+  // WHICH property the edit writes comes from the element's `editing` facet, so
+  // this file doesn't need to know that a text element stores `content` while a
+  // sticky note stores `text`. No facet means the type isn't editable and no
+  // session is built, which is also the guard for a stale uuid.
+  const editTarget = editingElement ? getElement(editingElement) : null
+  const editProperty = registry.editPropertyOf(editTarget)
+
+  const editing = editProperty ? {
     uuid: editingElement,
-    onChange: (content) => updateElements([{ uuid: editingElement, properties: { content } }]),
+    onChange: (value) => updateElements([{ uuid: editingElement, properties: { [editProperty]: value } }]),
     onEnd: onEditEnd,
-  }
+  } : null
 
   return (
     <div

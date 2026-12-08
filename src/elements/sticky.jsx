@@ -15,6 +15,9 @@ import { defineElement, boxFrame } from "../index"
 //     INLINE field definitions (color, text) the panel never shipped with
 //   - defaults: the create-time properties
 //   - bindable: connector endpoints may attach to it
+//   - editing: declares the note editable in place and names the property a
+//     double-click writes — the engine runs the session, this component draws
+//     the textarea
 //   - preview: deliberately ABSENT — with no ghost override the drag preview is
 //     the note itself, rendered from `defaults`. That WYSIWYG fallback is the
 //     whole point of the preview facet: a custom type gets a drag ghost without
@@ -30,12 +33,18 @@ export default defineElement({
   render: (el, ctx) => (
     <StickyNote
       properties={el.properties}
+      editing={ctx.editing}
       frame={boxFrame(el.properties, { uuid: el.uuid, selected: ctx.selected })}
     />
   ),
 
   geometry: "box",
   bindable: true,
+
+  // Double-tap to edit, writing to this type's OWN property name. A sticky note
+  // you can't type into isn't one, and on a phone the properties panel isn't a
+  // realistic substitute.
+  editing: { property: "text" },
 
   defaults: { color: "#ffe066", text: "New note" },
 

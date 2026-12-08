@@ -125,7 +125,10 @@ export default function Whiteboard({ defaultContent = [], content, onChange, onS
   // editable — SelectionBox reports the double-click, this decides what it means.
   const [editingElement, setEditingElement] = useState(null);
   const startEditing = (uuid) => {
-    if (getElement(uuid)?.type === "text") setEditingElement(uuid);
+    // Editability is a property of the TYPE, declared by its `editing` facet.
+    // This used to read `type === "text"`, which is why the sticky-note example
+    // ignored a double-click even though holding text is its whole purpose.
+    if (registry.editPropertyOf(getElement(uuid))) setEditingElement(uuid);
   };
 
   // A session is only live while its element is still the selection. Clicking

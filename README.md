@@ -29,7 +29,7 @@ That has a practical payoff: any element type you can render as a DOM node — a
 - **Themeable canvas** — `accent`, `surface`, `grid`, `text`, `handle` and more as `--wb-*` CSS tokens, set through a `theme` prop or your own CSS. Text elements carry their own optional colour and otherwise follow the theme, so a light board stays readable.
 - **Content you pass in is checked in development.** A duplicate uuid, an unregistered type or a missing `properties` is reported with the element named and the fix suggested, instead of failing somewhere deep in rendering. The check runs on mount and on content arriving from outside, never during an edit, and it drops out of production builds.
 - **Freehand pen** — samples coalesced pointer events for sub-frame resolution and renders quadratics through point midpoints, so strokes stay smooth at speed instead of faceting.
-- **Editable text** — double-click to edit in place.
+- **Edit in place** — double-click a text element to type into it, and any custom type can opt in the same way by declaring which of its properties an edit writes. The sticky note in the demo does exactly that.
 
 ## Keyboard shortcuts
 
@@ -177,7 +177,7 @@ Toward an engine other people can build on:
 
 ## Touch and mobile
 
-The gesture model is Figma's: **one finger pans**, a tap selects, and dragging a selected element moves it. Double-tap an element to edit its text. Which gesture a drag performs is decided by the *input*, not the device, so a desktop with a touchscreen still draws a marquee with its mouse, and a **stylus draws rather than pans** — a pen is a drawing instrument.
+The gesture model is Figma's: **one finger pans**, a tap selects, and dragging a selected element moves it. Double-tap an element to edit its text, including custom types that opt in. Which gesture a drag performs is decided by the *input*, not the device, so a desktop with a touchscreen still draws a marquee with its mouse, and a **stylus draws rather than pans** — a pen is a drawing instrument.
 
 Still missing, and being worked through in order:
 

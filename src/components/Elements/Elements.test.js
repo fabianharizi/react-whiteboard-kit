@@ -6,6 +6,7 @@ import defineElement from "../../elements/defineElement"
 import { boxFrame } from "../../elements/frame"
 import { RegistryProvider } from "../../elements/RegistryContext"
 import Elements from "./Elements"
+import sticky from "../../elements/sticky"
 import sameElement from "./sameElement"
 
 // The content layer. What's worth pinning here is the contract between the
@@ -49,7 +50,7 @@ const stateful = defineElement({
   },
 })
 
-const registry = createRegistry([...BUILTIN_ELEMENTS, widget, stateful])
+const registry = createRegistry([...BUILTIN_ELEMENTS, widget, stateful, sticky])
 
 const render = (content, selectedElements = [], editing = null) => renderToStaticMarkup(
   h(RegistryProvider, { value: registry },
@@ -243,5 +244,41 @@ describe("text colour follows the theme until it's set", () => {
   // it, which is why the chain checks --color first.
   it("keeps a stored colour even when it is white", () => {
     expect(render([text("t3", { color: "#ffffff" })])).toContain("--color:#ffffff")
+  })
+})
+
+// The `editing` facet. A custom type can now be edited in place, which the
+// sticky-note example couldn't be: activation was gated on `type === "text"` and
+// every edit was written to a property literally called "content".
+describe("in-place editing for a custom type", () => {
+  const note = (uuid, extra = {}) => ({
+    type: "sticky", uuid,
+    properties: { startX: 0, startY: 0, endX: 200, endY: 150, text: "a note", ...extra },
+  })
+
+  const session = (uuid) => ({ uuid, onChange: () => {}, onEnd: () => {} })
+
+  it("renders the note as static text when no session is open", () => {
+    const html = render([note("s1")])
+    expect(html).toContain("a note")
+    expect(html).not.toContain("<textarea")
+  })
+
+  it("renders an editor when the session names it", () => {
+    const html = render([note("s1")], ["s1"], session("s1"))
+    expect(html).toContain("<textarea")
+    expect(html).toContain("a note")
+  })
+
+  it("leaves the other notes alone", () => {
+    const html = render([note("s1"), note("s2")], ["s2"], session("s2"))
+    expect((html.match(/<textarea/g) ?? []).length).toBe(1)
+  })
+
+  // A type with no `editing` facet draws nothing special even if a session
+  // somehow named it — the facet is what makes a type editable, not the session.
+  it("does nothing for a type that declares no editing facet", () => {
+    const box = { type: "widget", uuid: "w1", properties: { startX: 0, startY: 0, endX: 10, endY: 10 } }
+    expect(render([box], ["w1"], session("w1"))).not.toContain("<textarea")
   })
 })

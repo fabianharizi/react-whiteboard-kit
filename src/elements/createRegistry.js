@@ -48,6 +48,13 @@ export function createRegistry(definitions) {
   const schemaOf = (type) => byType.get(type)?.schema ?? []
   const bindable = new Set(definitions.filter(d => d.bindable).map(d => d.type))
 
+  // Which property a double-click edits on this element, or null when the type
+  // isn't editable in place. Declared by the `editing` facet; the engine used to
+  // hardcode a property literally called "content" and gate activation on
+  // `type === "text"`, which was only ever right for the one built-in — the
+  // sticky-note example holds its words in `text` and so ignored a double-click.
+  const editPropertyOf = (el) => elementOf(el)?.editing?.property ?? null
+
   // --- geometry dispatch: type → kind, plus the element-aware helpers on top ---
   const geometryOf = (el) => KINDS[definitionOf(el?.type)?.geometry ?? "box"]
   const rawCorners = (el) => geometryOf(el).unrotatedCorners(el.properties)
@@ -121,7 +128,7 @@ export function createRegistry(definitions) {
 
   return {
     DEFINITIONS,
-    elementOf, definitionOf, schemaOf, bindable,
+    elementOf, definitionOf, schemaOf, bindable, editPropertyOf,
     geometryOf, rawCorners, cornersOf, boundsOf,
     effectiveProperties, resolveElement, bakeOnDelete, snapshotConnector, remapConnector,
     toolset,

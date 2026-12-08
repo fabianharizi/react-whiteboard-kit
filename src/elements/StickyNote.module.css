@@ -23,3 +23,26 @@
   white-space: pre-wrap;
   overflow: hidden;
 }
+
+/* The in-place editor has to be invisible as a control: it inherits the note's
+   own type, colour and line height so the words don't shift when the session
+   opens or closes. The note already has the padding, so this fills what's left
+   of it. */
+.editor{
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  resize: none;
+  overflow: hidden;
+  cursor: text;
+  user-select: text;
+}

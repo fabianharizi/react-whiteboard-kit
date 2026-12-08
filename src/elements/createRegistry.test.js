@@ -287,3 +287,37 @@ describe("toolset", () => {
     expect(registry.toolset[1].find(t => t.id === "widget").shortcut).toBe("w")
   })
 })
+
+// The `editing` facet. Both halves of in-place editing used to be hardcoded —
+// activation on `type === "text"` and the write to a property called "content" —
+// so the sticky-note example, which stores its words in `text`, ignored a
+// double-click entirely.
+describe("editPropertyOf", () => {
+  const editable = defineElement({
+    type: "card",
+    render: () => null,
+    editing: { property: "body" },
+  })
+  const reg = createRegistry([...BUILTIN_ELEMENTS, editable, plain])
+
+  it("names the property the built-in text element edits", () => {
+    expect(reg.editPropertyOf({ type: "text" })).toBe("content")
+  })
+
+  // The point: a custom type picks its OWN property name.
+  it("names a custom type's own property", () => {
+    expect(reg.editPropertyOf({ type: "card" })).toBe("body")
+  })
+
+  it("is null for a type that declares no editing facet", () => {
+    expect(reg.editPropertyOf({ type: "rectangle" })).toBe(null)
+    expect(reg.editPropertyOf({ type: "plain" })).toBe(null)
+  })
+
+  // Doubles as the guard for a stale uuid: no element, no session.
+  it("is null for an unknown or missing element", () => {
+    expect(reg.editPropertyOf({ type: "nope" })).toBe(null)
+    expect(reg.editPropertyOf(undefined)).toBe(null)
+    expect(reg.editPropertyOf(null)).toBe(null)
+  })
+})

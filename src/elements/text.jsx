@@ -27,6 +27,10 @@ export default defineElement({
   geometry: "box",
   bindable: true,
 
+  // Double-click edits `content` in place. The engine runs the session; the
+  // textarea itself is Text.jsx's business, reached through ctx.editing above.
+  editing: { property: "content" },
+
   defaults: {
     content: "Lorem ipsum dolor sit amet",
     rotation: 0,
