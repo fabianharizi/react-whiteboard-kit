@@ -21,6 +21,18 @@
   --wb-grid: #ffffff07;
   --wb-panel-bg: #ffffff22;
   --wb-panel-fg: #e8e8e8;
+
+  /* CANVAS-side colours. These three had no token and were plain white or a
+     fixed green, which made `--wb-surface` a half-truth: set a light surface and
+     text went invisible, selection handles vanished and the bind marker clashed.
+     Anything that sits ON the themeable surface has to be themeable too.
+
+     The PANEL chrome is deliberately not tokenised beyond the two above: those
+     files declare `color-scheme: dark` and are designed dark across ~20 shades.
+     Light chrome is a feature, not a missing token — see the README. */
+  --wb-text: #ffffff;
+  --wb-handle: #ffffff;
+  --wb-bind: #22cc88;
   --wb-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   /* Presence marker, not a style. The stylesheet ships as a SEPARATE file the

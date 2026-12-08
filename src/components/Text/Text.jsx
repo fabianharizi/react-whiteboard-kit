@@ -69,6 +69,10 @@ export default function Text({
         ...frame.style,
         "--width": (width > 10) ? width + "px" : "min-content",
         "--height": (height > 10) ? height + "px" : "min-content",
+        // Undefined when the element stores no colour, and React omits an
+        // undefined custom property — so the var() chain in the stylesheet falls
+        // through to the theme token rather than to a hardcoded white.
+        "--color": p.color,
         "--horizontal": p.horizontal,
         "--vertical": VERTICAL[p.vertical] ?? "start",
         "--fontFamily": fonts.stack(p.fontFamily),

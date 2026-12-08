@@ -10,7 +10,12 @@
   left: var(--x);
   width: var(--width);
   height: var(--height);
-  color: #fff;
+
+  /* Three levels on purpose: the element's OWN stored colour if it has one, else
+     the instance's canvas-text token, else white. An element with no colour
+     follows the theme, which is what makes a light surface usable; one that
+     stored a colour keeps it, because that's document data. */
+  color: var(--color, var(--wb-text, #fff));
   margin: 0;
   padding: 0;
 

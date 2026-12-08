@@ -102,6 +102,10 @@ const FIELDS = {
     ],
   },
 
+  // Text colour. `default` rather than a definition default: the element stores
+  // nothing until you pick, so it keeps following the theme, but the swatch still
+  // shows what's actually on screen rather than black.
+  color:        { label: "Color",         type: "color", default: "#ffffff" },
   fill:         { label: "Fill",          type: "color", nullable: true },
   strokeColor:  { label: "Stroke",        type: "color", nullable: true },
   strokeWidth:  { label: "Stroke width",  type: "number", min: 0, max: 50,  step: 1 },

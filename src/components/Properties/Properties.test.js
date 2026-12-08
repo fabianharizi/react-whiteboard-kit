@@ -60,3 +60,25 @@ describe("Properties", () => {
     expect(html).toContain("hello")
   })
 })
+
+// Item 12: the colour is editable, not just themeable.
+describe("text colour field", () => {
+  it("offers a Color control for a text element", () => {
+    const html = panel({
+      type: "text", uuid: "t1",
+      properties: { startX: 0, startY: 0, endX: 200, endY: 50, content: "hi" },
+    })
+    expect(html).toContain("Color")
+    expect(html).toContain('type="color"')
+  })
+
+  // The swatch shows what's on screen rather than black, even though the element
+  // stores nothing yet — that's the field `default` doing its job.
+  it("shows white rather than black before a colour is picked", () => {
+    const html = panel({
+      type: "text", uuid: "t2",
+      properties: { startX: 0, startY: 0, endX: 200, endY: 50, content: "hi" },
+    })
+    expect(html).toContain('value="#ffffff"')
+  })
+})

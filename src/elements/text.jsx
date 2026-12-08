@@ -32,6 +32,10 @@ export default defineElement({
     rotation: 0,
     horizontal: "left",
     vertical: "top",
+    // No `color` default on purpose: an element that stores none follows the
+    // instance's --wb-text token, so a light theme works without rewriting every
+    // element. Picking a colour in the panel stores an explicit one.
+    //
     // Matches SYSTEM_FONTS[0].family. A host with its own `fonts` list that
     // doesn't include "Sans" still renders fine — an undeclared family falls
     // through to a quoted name plus sans-serif rather than being rewritten.
@@ -41,7 +45,7 @@ export default defineElement({
     fontStyle: "normal",
   },
 
-  schema: ["position", "size", "rotation", "fontFamily", "fontSize", "fontWeight", "fontStyle", "align", "content"],
+  schema: ["position", "size", "rotation", "color", "fontFamily", "fontSize", "fontWeight", "fontStyle", "align", "content"],
 
   // The one built-in whose ghost is NOT itself, so it uses the function form of
   // the facet. What the user is dragging out is the text BOX; there is no typed

@@ -219,3 +219,29 @@ describe("sameElement — when an element may skip re-rendering", () => {
     expect(sameElement(a, { ...a })).toBe(true)
   })
 })
+
+// Audit item 12. Text hardcoded white, which made `--wb-surface` a half-truth:
+// a light surface left every text element invisible. The fix is a three-level
+// var() chain, and what's asserted here is the part that enables it — an element
+// with no stored colour must emit NO custom property, so the stylesheet falls
+// through to the theme token instead of to white.
+describe("text colour follows the theme until it's set", () => {
+  const text = (uuid, extra = {}) => ({
+    type: "text", uuid,
+    properties: { startX: 0, startY: 0, endX: 200, endY: 50, content: "hi", ...extra },
+  })
+
+  it("emits no --color when the element stores none", () => {
+    expect(render([text("t1")])).not.toContain("--color")
+  })
+
+  it("emits the element's own colour when it has one", () => {
+    expect(render([text("t2", { color: "#ff0000" })])).toContain("--color:#ff0000")
+  })
+
+  // Document data wins over the theme: an element that recorded a colour keeps
+  // it, which is why the chain checks --color first.
+  it("keeps a stored colour even when it is white", () => {
+    expect(render([text("t3", { color: "#ffffff" })])).toContain("--color:#ffffff")
+  })
+})

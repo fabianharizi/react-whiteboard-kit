@@ -40,7 +40,7 @@
   width: 8px;
   height: 8px;
   box-sizing: border-box;
-  background-color: #fff;
+  background-color: var(--wb-handle, #fff);
   border: 1px solid var(--wb-accent, #6c6cff);
   border-radius: 2px;
 
@@ -58,7 +58,7 @@
   width: 10px;
   height: 10px;
   box-sizing: border-box;
-  background-color: #fff;
+  background-color: var(--wb-handle, #fff);
   border: 1px solid var(--wb-accent, #6c6cff);
   border-radius: 50%;
 
@@ -78,7 +78,7 @@
   height: 10px;
   box-sizing: border-box;
   background-color: var(--wb-accent, #6c6cff);
-  border: 1px solid #fff;
+  border: 1px solid var(--wb-handle, #fff);
   border-radius: 50%;
 
   cursor: grab;

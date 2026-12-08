@@ -11,9 +11,11 @@
   width: 18px;
   height: 18px;
   box-sizing: border-box;
-  border: 2px solid #22cc88;
+  border: 2px solid var(--wb-bind, #22cc88);
   border-radius: 50%;
-  background-color: #22cc8833;
+  /* Derived from the token the same way --wb-accent-soft is, so re-colouring the
+     marker is one declaration rather than two. */
+  background-color: color-mix(in srgb, var(--wb-bind, #22cc88) 20%, transparent);
 
   pointer-events: none;
 }
