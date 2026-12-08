@@ -5,6 +5,18 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
+
+  /* The canvas owns every touch gesture that starts on it. Without this the
+     browser claims a one-finger drag for page scrolling and fires
+     `pointercancel` partway through, so a touch draw or drag dies mid-gesture.
+     `none` rather than `pan-*`: there is nothing on the board to scroll, and the
+     camera handles its own panning.
+
+     Two-finger pinch is NOT wired up — zoom is wheel and ctrl+wheel only — so
+     this also stops a pinch from zooming the whole page out from under the
+     canvas, which is the better of the two wrong answers. Pinch-to-zoom is a
+     known limitation, not an oversight. */
+  touch-action: none;
   background-color: var(--wb-surface, #001010);
 
   /* The grid is drawn on the viewport, not the world: pattern origin follows the
