@@ -6,8 +6,9 @@ import UUID from "../methods/UUID";
 // binds to the same declaration instead of re-implementing behavior.
 //
 // A command: { id, label, shortcut?, enabled?, run }
-//   - shortcut: string or array of strings ("ctrl+c", ["delete","backspace"]);
-//     consumed by useShortcuts with exact modifier matching.
+//   - shortcut: string or array of strings ("mod+c", ["delete","backspace"]);
+//     consumed by useShortcuts with exact modifier matching. `mod` is Ctrl or
+//     Cmd, whichever the user pressed — see methods/shortcuts.js.
 //   - enabled:  optional predicate; falsy result blocks run() everywhere
 //     (shortcuts no-op, buttons/menus can gray out).
 //
@@ -93,14 +94,14 @@ export default function useCommands({ registry, selectedElements, getElement, ad
     {
       id: "undo",
       label: "Undo",
-      shortcut: "ctrl+z",
+      shortcut: "mod+z",
       enabled: () => canUndo && idle(),
       run: undo,
     },
     {
       id: "redo",
       label: "Redo",
-      shortcut: ["ctrl+shift+z", "ctrl+y"],
+      shortcut: ["mod+shift+z", "mod+y"],
       enabled: () => canRedo && idle(),
       run: redo,
     },
@@ -114,14 +115,14 @@ export default function useCommands({ registry, selectedElements, getElement, ad
     {
       id: "copy",
       label: "Copy",
-      shortcut: "ctrl+c",
+      shortcut: "mod+c",
       enabled: hasSelection,
       run: () => { clipboard.current = snapshotSelection(); },
     },
     {
       id: "cut",
       label: "Cut",
-      shortcut: "ctrl+x",
+      shortcut: "mod+x",
       enabled: hasSelection,
       run: () => {
         clipboard.current = snapshotSelection();
@@ -131,33 +132,33 @@ export default function useCommands({ registry, selectedElements, getElement, ad
     {
       id: "paste",
       label: "Paste",
-      shortcut: "ctrl+v",
+      shortcut: "mod+v",
       enabled: () => !!clipboard.current?.length,
       run: () => spawnItems(clipboard.current),
     },
     {
       id: "duplicate",
       label: "Duplicate",
-      shortcut: "ctrl+d",
+      shortcut: "mod+d",
       enabled: hasSelection,
       run: () => spawnItems(snapshotSelection()),   // clipboard untouched
     },
     {
       id: "zoom-in",
       label: "Zoom in",
-      shortcut: "ctrl+=",
+      shortcut: "mod+=",
       run: () => zoomTo(camera.zoom * 1.25),
     },
     {
       id: "zoom-out",
       label: "Zoom out",
-      shortcut: "ctrl+-",
+      shortcut: "mod+-",
       run: () => zoomTo(camera.zoom / 1.25),
     },
     {
       id: "zoom-reset",
       label: "Zoom to 100%",
-      shortcut: "ctrl+0",
+      shortcut: "mod+0",
       run: () => zoomTo(1),
     },
 
@@ -167,18 +168,18 @@ export default function useCommands({ registry, selectedElements, getElement, ad
     //
     // select-all is a one-liner when wanted: selectElements(content.map(el => el.uuid))
     // — it just needs `content` + `selectElements` added to this hook's deps.
-    pending("select-all", "Select all", "ctrl+a"),
+    pending("select-all", "Select all", "mod+a"),
     // paste-here wants the world point under the cursor; spawnItems would need a
     // position parameter instead of its hardcoded +20 offset.
     pending("paste-here", "Paste here"),
     // Content array order IS z-order (see hitTest.js), but useContent exposes no
     // reorder mutator yet — these need one that goes through `mutate` to be undoable.
-    pending("bring-front", "Bring to front", "ctrl+shift+]"),
-    pending("bring-forward", "Bring forward", "ctrl+]"),
-    pending("send-backward", "Send backward", "ctrl+["),
-    pending("send-back", "Send to back", "ctrl+shift+["),
-    pending("group", "Group", "ctrl+g"),
-    pending("ungroup", "Ungroup", "ctrl+shift+g"),
+    pending("bring-front", "Bring to front", "mod+shift+]"),
+    pending("bring-forward", "Bring forward", "mod+]"),
+    pending("send-backward", "Send backward", "mod+["),
+    pending("send-back", "Send to back", "mod+shift+["),
+    pending("group", "Group", "mod+g"),
+    pending("ungroup", "Ungroup", "mod+shift+g"),
   ];
 
   // For buttons/menus: run a command by id, honoring its enabled predicate.

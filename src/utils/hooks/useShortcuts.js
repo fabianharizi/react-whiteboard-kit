@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { parseShortcut, matches, matchesAny, isTypingTarget, activatesOnSpace } from "../methods/shortcuts";
 
 // This hook wires global keyboard shortcuts.
 //
@@ -11,30 +12,10 @@ import { useEffect, useRef } from "react";
 // a string or an array of strings; a command whose `enabled()` is false is
 // swallowed (the key is claimed by the app) but not run.
 //
-// Shortcut strings support modifiers: "ctrl+z", "ctrl+shift+z", "shift+r".
-// Matching is EXACT — "r" fires only with no modifiers held, so it won't
-// collide with browser combos like Ctrl+R, and those combos fall through
-// to the browser untouched.
-
-function parseShortcut(str) {
-  const parts = str.toLowerCase().split("+");
-  const key = parts.pop();
-  return {
-    key,
-    ctrl: parts.includes("ctrl"),
-    shift: parts.includes("shift"),
-    alt: parts.includes("alt"),
-    meta: parts.includes("meta") || parts.includes("cmd"),
-  };
-}
-
-function matches(e, combo) {
-  return e.key.toLowerCase() === combo.key
-    && e.ctrlKey === combo.ctrl
-    && e.shiftKey === combo.shift
-    && e.altKey === combo.alt
-    && e.metaKey === combo.meta;
-}
+// Shortcut strings support modifiers: "mod+z", "mod+shift+z", "shift+r".
+// Parsing and matching live in methods/shortcuts.js (pure, unit-tested); see
+// that file for why `mod` matches EITHER Ctrl or Cmd rather than resolving to
+// one by sniffing the platform.
 
 // `ref` is the element the listeners attach to — the <Whiteboard> root, made
 // focusable. Scoping keydown/keyup here (rather than window) is what keeps two
@@ -63,11 +44,14 @@ export default function useShortcuts(registry, ref, activeTool, setActiveTool, c
     const handleKeyDown = (e) => {
       const { activeTool, setActiveTool, commands, momentaryTool, toolBindings } = latest.current;
 
-      const el = e.target;                                // don't hijack typing
-      if (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable) return;
+      // Don't hijack a control that's consuming keys as input (see
+      // isTypingTarget — SELECT counts, which it didn't used to).
+      const target = e.target;
+      if (isTypingTarget(target)) return;
 
-      // Momentary: hold to temporarily switch (e.g. Space to pan). Plain key only.
-      if (momentaryTool && e.key === momentaryTool.momentary
+      // Momentary: hold to temporarily switch (e.g. Space to pan). Plain key
+      // only, and never on a focused button, which Space activates itself.
+      if (momentaryTool && e.key === momentaryTool.momentary && !activatesOnSpace(target)
           && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) {
         e.preventDefault();               // suppress default (e.g. Space page-scroll) the whole time it's held
         if (!e.repeat) {                  // but only switch tool on the initial press
@@ -81,9 +65,7 @@ export default function useShortcuts(registry, ref, activeTool, setActiveTool, c
 
       // Commands take priority over tool keys (more specific / modifier combos).
       // A command's shortcut may be a single combo or an array of them.
-      const command = commands.find(c =>
-        c.shortcut && [c.shortcut].flat().some(s => matches(e, parseShortcut(s)))
-      );
+      const command = commands.find(c => c.shortcut && matchesAny(e, c.shortcut));
       if (command) {
         e.preventDefault();   // the key is the app's even when currently disabled
         if (command.enabled?.() !== false) command.run();

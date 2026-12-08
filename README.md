@@ -35,6 +35,8 @@ That has a practical payoff: any element type you can render as a DOM node — a
 
 **Commands** — `Delete`/`Backspace` delete · `Ctrl+C` copy · `Ctrl+X` cut · `Ctrl+V` paste · `Ctrl+D` duplicate · `Ctrl+Z` / `Ctrl+Shift+Z` undo / redo · `Ctrl+=` / `Ctrl+-` / `Ctrl+0` zoom in / out / reset
 
+**Cmd works wherever Ctrl does**, so these are native on a Mac; the engine accepts either rather than guessing your platform.
+
 ---
 
 ## Architecture
@@ -164,7 +166,8 @@ Toward an engine other people can build on:
 - [x] **`<Whiteboard>` API** — a `<Whiteboard defaultContent content onChange elements theme>` component. Uncontrolled (`defaultContent`) or fully controlled (`content` is what renders, so an edit only lands if you feed it back — see Usage), with an `onChange` readout; custom element types through `elementTypes` (dogfooded by the `sticky` example, registered this way, not built in); re-branding through `theme` / `--wb-*` CSS tokens. Each instance owns an isolated registry via `createRegistry` + `RegistryContext`.
 - [x] **Embeddability** — styles are scoped inside `Whiteboard.module.css` (no global `*`/`body` rules); the root fills its positioned parent rather than the viewport; keyboard shortcuts and the pointer session are per instance, so several whiteboards coexist on one page without sharing key handling or clicks; and pointer input is converted through the board's own rect, so it mounts anywhere — under a header, beside a sidebar, inside a scrolled container. The demo host carries a header on purpose, so the offset case is what `npm run dev` exercises.
 - [x] **Controlled mode** — `content` is what renders, exactly like a controlled `<input>`, so vetoing, filtering and read-only boards work by doing nothing; a declined edit rolls back its undo step too.
-- [ ] **Embedding hardening (next)** — `touch-action` for touch input, Cmd as well as Ctrl on macOS, and dev-mode validation of incoming content.
+- [x] **Embedding hardening** — board-relative pointer input, `touch-action` so touch gestures belong to the canvas, Ctrl *or* Cmd on every shortcut, shortcuts that stand down for a focused control, memoised per-element rendering, and a definition's `render` safe to call hooks in.
+- [ ] **Before 0.1** — dev-mode validation of incoming content, a colour property on text plus a light-capable theme, and a human label for a custom type's tool.
 - [ ] **Packaging** — Vite library mode, exports map, React as a peer dependency, a license
 - [ ] Z-order operations and grouping
 - [ ] Persistence and a serialization format
@@ -174,8 +177,7 @@ Toward an engine other people can build on:
 
 Things a consumer will hit today, most consequential first. The first group is what the *Embedding hardening* roadmap item covers.
 
-- **Mouse and trackpad only.** `touch-action` isn't set, so touch drags fight the page scroll, and there's no two-finger pinch — zoom is wheel-only.
-- **Shortcuts are Ctrl-only.** Cmd+Z, Cmd+C and friends don't match on macOS. Ctrl still works there.
+- **No pinch-to-zoom.** Touch drags work, but zoom is wheel and Ctrl/⌘+wheel only, so a touch-only device can pan and draw but not zoom.
 - **Self-positioning types have no render helper.** `boxFrame` positions a box-shaped type, but one using the `line` or `pen` gesture must render its own `<svg>` from endpoints or a point list: bounding box, relative path data, the `data-uuid` hook and the `pointer-events` handling are all yours. Supported, but you write the path maths.
 - **Incoming content isn't validated.** Duplicate uuids or an element without `properties` fail deep inside rendering rather than at the prop.
 - **Text has no colour property**, and only six theme tokens exist; a light theme isn't achievable yet.
