@@ -4,7 +4,7 @@ A whiteboard **engine** for React — the canvas machinery you'd otherwise spend
 
 Infinite pannable/zoomable canvas, multi-select with group transforms, connector lines that stay glued to the shapes they join, a properties panel, undo/redo that groups a drag into one step, and a command registry that keyboard shortcuts, buttons and menus all bind to. Written from scratch in React — no canvas library underneath.
 
-> **Status: pre-alpha, not yet packaged.** It mounts as a `<Whiteboard>` component today — controlled or uncontrolled, with custom element types — but isn't published to npm yet, and nothing here is API-stable. See [Roadmap](#roadmap).
+> **Status: pre-alpha, packaged but not yet published.** It builds as an npm package (ESM and CommonJS, a separate stylesheet, TypeScript definitions) and mounts as a `<Whiteboard>` component, controlled or uncontrolled, with custom element types. It isn't on npm yet, and nothing here is API-stable. See [Roadmap](#roadmap).
 
 ---
 
@@ -54,10 +54,20 @@ React 19 + Vite. No state library, no router, CSS Modules. The guiding rule: **U
 - **`elements/`** — the element-type registry. Each type is a `defineElement({ type, render, geometry, schema, defaults, bindable, tool, preview, connector })` module, and the built-ins register through the same call a consumer will. Rendering, the property schema, geometry, connector behavior, the toolbar, tool activation and create-defaults all dispatch through it — no engine code switches on element type. A box-shaped type positions by spreading the engine-computed `boxFrame` (it never touches coordinates or the `data-uuid` hit-testing hook); lines and ink self-position, since their box is the rendered route. Adding a type is adding a definition. A definition's optional `preview` facet is its drag ghost — an object of property overrides drawn by the type's own `render`, or a function when the ghost isn't the element; omit it and the ghost *is* the element, rendered from its defaults.
 - **`createRegistry` + `RegistryContext`** — the registry is a value, not a global: `createRegistry(definitions)` bundles every type-aware operation onto one object, and each `<Whiteboard>` builds its own from the built-ins plus the consumer's `elementTypes`. Child components read it via `useRegistry()`; the hooks and pure helpers that can't read context take it as an argument. Two whiteboards on a page can carry different type sets without leaking into each other.
 
+## Install
+
+```bash
+npm install react-whiteboard-kit
+```
+
+React 18 or 19 is a peer dependency. Import the stylesheet once, anywhere in your app; the JavaScript doesn't inject styles, so without it every element renders unpositioned (the engine logs the missing line to the console in that case).
+
+TypeScript definitions ship with the package. A typed element type is `defineElement<MyProps>({ ... })`, and a list of them is `AnyElementDefinition[]`.
+
 ## Usage
 
 ```jsx
-import { Whiteboard, defineElement, boxFrame } from "react-whiteboard-kit"; // (packaging pending; today: import from src)
+import { Whiteboard, defineElement, boxFrame } from "react-whiteboard-kit";
 import "react-whiteboard-kit/style.css";  // required — the JS does not inject styles
 
 // A custom element type — a plain component plus a definition, no engine edits.
@@ -149,11 +159,12 @@ An element is `{ type, uuid, properties }`. `type` names a registered element ty
 
 ```bash
 npm install
-npm run dev      # vite dev server
-npm run build    # production build
-npm run preview  # serve the production build
-npm run lint     # eslint
-npm test         # vitest
+npm run dev         # the demo app, on a vite dev server
+npm run build       # the library: dist/ (what gets published)
+npm run build:demo  # the demo app: dist-demo/
+npm run preview     # serve the demo build
+npm run lint        # eslint
+npm test            # vitest
 ```
 
 ---
@@ -172,10 +183,11 @@ Toward an engine other people can build on:
 - [x] **Controlled mode** — `content` is what renders, exactly like a controlled `<input>`, so vetoing, filtering and read-only boards work by doing nothing; a declined edit rolls back its undo step too.
 - [x] **Embedding hardening** — board-relative pointer input, `touch-action` so touch gestures belong to the canvas, Ctrl *or* Cmd on every shortcut, shortcuts that stand down for a focused control, memoised per-element rendering, and a definition's `render` safe to call hooks in.
 - [x] **Before 0.1** — dev-mode content validation, a colour property on text plus a themeable canvas, and human labels for tools.
-- [ ] **Packaging** — Vite library mode, exports map, React as a peer dependency, a license
+- [x] **Packaging** — Vite library mode (ESM + CommonJS), an exports map with `style.css`, React 18/19 as a peer dependency, hand-written TypeScript definitions, MIT license. Verified by installing the packed tarball into fresh React 18 and React 19 apps.
+- [ ] Publish 0.1.0
 - [ ] Z-order operations and grouping
 - [ ] Persistence and a serialization format
-- [ ] TypeScript, once the API has settled
+- [ ] Port the source to TypeScript (the published types are hand-written today)
 
 ## Touch and mobile
 

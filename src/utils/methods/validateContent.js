@@ -89,10 +89,24 @@ export function validateContent(content, registry, prop = "content") {
 // production. Reading `import.meta.env.DEV` instead would be baked to `false`
 // when the package itself is built, and the warning would reach nobody.
 //
-// When there's no `process` at all — loaded straight from a CDN with no bundler —
-// it stays ON. It can't tell, and being helpful is the better default: the scan
-// only runs on mount and on content arriving from outside, never per frame.
-const DEV = typeof process === "undefined" || process.env?.NODE_ENV !== "production"
+// The expression must be the EXACT text `process.env.NODE_ENV`, because bundlers
+// replace it textually; they don't create a `process` object. An earlier
+// version tested `typeof process === "undefined"` first, which is true in every
+// browser even after that replacement, so the warning ran in consumers'
+// PRODUCTION builds. Optional chaining (`process.env?.`) would also dodge the
+// replacement.
+//
+// When there's no `process` at all (loaded straight from a CDN with no
+// bundler), the read throws and it stays ON. It can't tell, and being helpful
+// is the better default: the scan only runs on mount and on content arriving
+// from outside, never per frame.
+const DEV = (() => {
+  try {
+    return process.env.NODE_ENV !== "production"
+  } catch {
+    return true
+  }
+})()
 
 export function reportContent(content, registry, prop) {
   if (!DEV) return

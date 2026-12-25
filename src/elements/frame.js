@@ -3,7 +3,11 @@
 // never forgets the `data-uuid` hook that hit-testing (closest('[data-uuid]'))
 // depends on — they just spread it onto their root node:
 //
-//   render: (el, ctx) => <div {...boxFrame(el.properties, ctx)}>...</div>
+//   render: (el, ctx) => <div {...boxFrame(el.properties, { uuid: el.uuid, selected: ctx.selected })}>...</div>
+//
+// The uuid comes from the ELEMENT, not the render context (which has none).
+// Leave it out and the element renders but can never be clicked: there's no
+// data-uuid for hit-testing to find.
 //
 // It sets the --x/--y/--width/--height/--rotation CSS variables the element's
 // stylesheet reads, plus data-uuid / data-selected. A component may still
