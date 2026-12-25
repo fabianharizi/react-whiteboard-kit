@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import {
   AlignLeft, AlignCenter, AlignRight,
   AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
@@ -495,8 +495,24 @@ function Field({ entry, properties, defaults, geometry, env, onPatch }) {
   }
 }
 
+// A narrow screen opens with the panel folded. Expanded it covers half a phone,
+// and it would spring open over the canvas on every tap that selects something.
+//
+// Read ONCE, at mount: after that the choice is the user's, and it survives
+// selection changes because this component stays mounted while it renders null.
+// Width rather than pointer type on purpose — what the panel competes with is
+// screen space, which a large touchscreen has plenty of. Without a window (the
+// server render) it starts open, so the static markup still carries the fields.
+const NARROW = "(max-width: 720px)"
+const startsCollapsed = () =>
+  typeof window !== "undefined" && Boolean(window.matchMedia?.(NARROW).matches)
+
 export default function Properties({ selectedElements, getElement, updateElements }) {
   const registry = useRegistry()
+
+  // Before the early return below: hooks can't sit behind a condition.
+  const [collapsed, setCollapsed] = useState(startsCollapsed)
+  const fieldsId = useId()
 
   // Everything a field may need that isn't the element itself. One object so a
   // field's `options`/`optionStyle` signature doesn't grow a parameter each time
@@ -519,14 +535,28 @@ export default function Properties({ selectedElements, getElement, updateElement
   const geometry = registry.geometryOf(element)
 
   return (
-    <aside className={styles.properties}>
+    <aside className={styles.properties} data-collapsed={collapsed}>
+      {/* The whole header is the toggle, not a small chevron beside it: on a
+          phone it's the one target in the panel big enough to hit first time. */}
       <header className={styles.header}>
-        <span className={styles.type}>{element.type}</span>
-        <span className={styles.uuid}>{element.uuid}</span>
+        <button
+          type="button"
+          className={styles.collapse}
+          aria-expanded={!collapsed}
+          aria-controls={fieldsId}
+          title={collapsed ? "Show properties" : "Hide properties"}
+          onClick={() => setCollapsed((c) => !c)}
+        >
+          <span className={styles.heading}>
+            <span className={styles.type}>{element.type}</span>
+            <span className={styles.uuid}>{element.uuid}</span>
+          </span>
+          <ChevronDown className={styles.chevron} aria-hidden="true" />
+        </button>
       </header>
 
       {/* keyed by uuid so each element gets fresh inputs (no stale NumberInput drafts) */}
-      <div className={styles.fields} key={element.uuid}>
+      {!collapsed && <div className={styles.fields} id={fieldsId} key={element.uuid}>
         {fields.map((entry) => {
           const { name, field } = resolveField(entry)
           // A <label> may only wrap a single labelable control, which rules out
@@ -548,7 +578,7 @@ export default function Properties({ selectedElements, getElement, updateElement
             </Row>
           )
         })}
-      </div>
+      </div>}
     </aside>
   )
 }

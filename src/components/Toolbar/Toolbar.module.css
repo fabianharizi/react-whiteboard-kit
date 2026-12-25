@@ -8,6 +8,22 @@
   justify-content: flex-start;
   align-items: center;
   box-shadow: 4px 4px 15px #15151580;
+
+  /* Scrolls rather than overflowing the board. Every custom type adds a button,
+     so no fixed width is ever safe, and on a phone the built-ins alone don't
+     fit. A button cut off at the edge is the cue that there's more. */
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+/* Without these a squeezed toolbar shrinks its buttons instead of scrolling:
+   an icon button's minimum content width is effectively zero. */
+.toolbar .group,
+.toolbar button{
+  flex: none;
 }
 
 .toolbar .group{

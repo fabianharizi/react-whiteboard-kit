@@ -69,27 +69,88 @@
   pointer-events: auto;
 }
 
-.whiteboard .toolbar {
+/* The bottom dock: toolbar centred, zoom bar at the right, on ONE grid. They
+   used to be positioned independently on the same row, so nothing stopped them
+   colliding once the board was narrower than both together — about 870px after
+   the buttons became finger-sized, i.e. every phone and most tablets.
+
+   `1fr minmax(0, auto) 1fr` keeps the toolbar centred while there's room. When
+   there isn't, the right column still can't shrink below the zoom bar (an `fr`
+   track's minimum is its content), so the TOOLBAR gives up width instead and
+   scrolls — see Toolbar.module.css. They can't overlap at any width.
+
+   The safe-area term is 0 unless the host opts into `viewport-fit=cover`; when
+   it does, the dock clears the iPhone home indicator. */
+.whiteboard .dock {
   position: absolute;
-  left: 0;
-  bottom: 50px;
-  width: 100%;
+  left: 16px;
+  right: 16px;
+  bottom: calc(50px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  align-items: end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.whiteboard .toolbar {
+  grid-column: 2;
+  min-width: 0;
   display: flex;
   justify-content: center;
-  align-content: center;
   pointer-events: none;
 }
 
 .whiteboard .zoombar {
-  position: absolute;
-  right: 20px;
-  bottom: 50px;
+  grid-column: 3;
+  justify-self: end;
   pointer-events: none;
 }
 
+/* `bottom` gives the slot a definite height, which is what lets a long panel
+   scroll inside itself (Properties.module.css) rather than run down under the
+   dock. Sized to clear the dock at its tallest. */
 .whiteboard .properties {
   position: absolute;
   top: 20px;
   right: 20px;
+  bottom: 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   pointer-events: none;
+}
+
+/* Narrow boards: there's no row wide enough for both bars, so the zoom bar
+   stacks above the toolbar at the right, and the panel may use the full width.
+
+   This asks about the VIEWPORT, which is right for the common case (a board
+   that fills the screen) and wrong for a narrow board embedded in a wide page.
+   A container query would answer the right question, but `container-type` can
+   make the root a containing block for fixed-position descendants, and the
+   context menu is `position: fixed` against the viewport (audit item 20). Not
+   worth trading one layout bug for another. */
+@media (max-width: 720px) {
+  .whiteboard .dock {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .whiteboard .zoombar {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .whiteboard .toolbar {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .whiteboard .properties {
+    top: 16px;
+    right: 16px;
+    left: 16px;
+    bottom: 150px;
+  }
 }

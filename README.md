@@ -89,7 +89,9 @@ function App() {
   return (
     // Fills its positioned parent. Uncontrolled: it owns content; onChange reports out.
     // (For controlled use, pass `content` instead of `defaultContent` and feed it back.)
-    <div style={{ width: "100vw", height: "100vh" }}>
+    // 100dvh, not 100vh: on a phone, vh includes the area behind the browser's
+    // address bar, which would put the toolbar out of reach.
+    <div style={{ width: "100vw", height: "100dvh" }}>
       <Whiteboard
         defaultContent={[]}
         elementTypes={ELEMENT_TYPES}
@@ -166,7 +168,7 @@ Toward an engine other people can build on:
 - [x] Pluggable geometry kinds + freehand pen, with a unit-test suite over the geometry
 - [x] **Element-type registry** — every type is a `defineElement({...})` module in `src/elements`, registered through the same call a consumer will use, so the built-ins dogfood the extension API. Rendering, the property schema (including inline, element-supplied fields), geometry, connector bindability and behavior, the toolbar, tool activation and create-defaults all dispatch through the definitions. What still checks `type` is UI-specific, not behavior dispatch: the lone-connector endpoint chrome and text edit-activation (both selection/interaction concerns). The `sticky` note is a worked example of a custom type — component, definition, toolbar tool and all — added with no engine edits.
 - [x] **`<Whiteboard>` API** — a `<Whiteboard defaultContent content onChange elements theme>` component. Uncontrolled (`defaultContent`) or fully controlled (`content` is what renders, so an edit only lands if you feed it back — see Usage), with an `onChange` readout; custom element types through `elementTypes` (dogfooded by the `sticky` example, registered this way, not built in); re-branding through `theme` / `--wb-*` CSS tokens. Each instance owns an isolated registry via `createRegistry` + `RegistryContext`.
-- [x] **Embeddability** — styles are scoped inside `Whiteboard.module.css` (no global `*`/`body` rules); the root fills its positioned parent rather than the viewport; keyboard shortcuts and the pointer session are per instance, so several whiteboards coexist on one page without sharing key handling or clicks; and pointer input is converted through the board's own rect, so it mounts anywhere — under a header, beside a sidebar, inside a scrolled container. The demo host carries a header on purpose, so the offset case is what `npm run dev` exercises.
+- [x] **Embeddability** — styles are scoped inside `Whiteboard.module.css` (no global `*`/`body` rules); the root fills its positioned parent rather than the viewport; keyboard shortcuts and the pointer session are per instance, so several whiteboards coexist on one page without sharing key handling or clicks; and pointer input is converted through the board's own rect, so it mounts anywhere — under a header, beside a sidebar, inside a scrolled container. The offset case is covered by tests that assert every pointer conversion against a board that isn't at the page's top-left.
 - [x] **Controlled mode** — `content` is what renders, exactly like a controlled `<input>`, so vetoing, filtering and read-only boards work by doing nothing; a declined edit rolls back its undo step too.
 - [x] **Embedding hardening** — board-relative pointer input, `touch-action` so touch gestures belong to the canvas, Ctrl *or* Cmd on every shortcut, shortcuts that stand down for a focused control, memoised per-element rendering, and a definition's `render` safe to call hooks in.
 - [x] **Before 0.1** — dev-mode content validation, a colour property on text plus a themeable canvas, and human labels for tools.

@@ -245,14 +245,18 @@ export default function Whiteboard({ defaultContent = [], content, onChange, onS
               updateElements={updateElements}
             />
           </div>
-          <div className={styles.toolbar}>
-            <Toolbar
-              activeTool={activeTool}
-              setActiveTool={setActiveTool}
-            />
-          </div>
-          <div className={styles.zoombar}>
-            <ZoomBar zoom={camera.zoom} runCommand={runCommand} />
+          {/* One dock for both bottom bars, so they share a layout and can't
+              overlap. See the note in Whiteboard.module.css. */}
+          <div className={styles.dock}>
+            <div className={styles.toolbar}>
+              <Toolbar
+                activeTool={activeTool}
+                setActiveTool={setActiveTool}
+              />
+            </div>
+            <div className={styles.zoombar}>
+              <ZoomBar zoom={camera.zoom} runCommand={runCommand} />
+            </div>
           </div>
           {/* Last, so it paints above the other panels. The first surface handed
               `commands` itself rather than just `runCommand` — a menu needs each

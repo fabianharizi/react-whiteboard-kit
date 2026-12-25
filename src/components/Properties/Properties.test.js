@@ -82,3 +82,25 @@ describe("text colour field", () => {
     expect(html).toContain('value="#ffffff"')
   })
 })
+
+// The panel folds behind its header so it doesn't cover half a phone. Clicking
+// can't be exercised under static rendering, but two things can: with no window
+// (a server render) it must start OPEN, or the markup would ship without the
+// fields; and the toggle must name the region it controls, for assistive tech.
+describe("Properties collapse", () => {
+  const rect = { type: "rectangle", uuid: "c1", properties: { startX: 0, startY: 0, endX: 10, endY: 10 } }
+
+  it("starts open where there's no window to measure", () => {
+    const html = panel(rect)
+    expect(html).toContain('aria-expanded="true"')
+    expect(html).toContain('data-collapsed="false"')
+    expect(html).toContain('value="10"')
+  })
+
+  it("points the toggle at the fields it hides", () => {
+    const html = panel(rect)
+    const controls = html.match(/aria-controls="([^"]+)"/)?.[1]
+    expect(controls).toBeTruthy()
+    expect(html).toContain(`id="${controls}"`)
+  })
+})
