@@ -2,6 +2,15 @@
 
 All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). Until 1.0, a minor version (0.x.0) may contain breaking changes; each one will be listed here with what to change.
 
+## [0.1.1] - 2026-12-25
+
+### Fixed
+
+- The README's live demo link pointed at a page that doesn't exist; it now points at https://react-whiteboard-kit.vercel.app/.
+- Repository, homepage and issue links use the repository's current name.
+
+No code changes.
+
 ## [0.1.0] - 2026-12-25
 
 First public release.
@@ -25,4 +34,5 @@ First public release.
 
 These are listed in the README. In short: no marquee selection on touch, `elementTypes` can add types but not remove built-ins, no z-order or grouping, copy and paste stay inside one board, a small programmatic API, dark panels only, and custom line or pen types must render their own SVG.
 
+[0.1.1]: https://github.com/fabianharizi/react-whiteboard-kit/releases/tag/v0.1.1
 [0.1.0]: https://github.com/fabianharizi/react-whiteboard-kit/releases/tag/v0.1.0
