@@ -46,3 +46,12 @@
 .toolbar button.selected svg{
   color: var(--wb-accent, #6c6cff);
 }
+
+/* Coarse pointers: 44px tap targets. See the note in SelectionBox.module.css
+   for why this asks about the PRIMARY pointer. */
+@media (pointer: coarse) {
+  .toolbar button{
+    width: 44px;
+    height: 44px;
+  }
+}

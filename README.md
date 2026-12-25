@@ -179,13 +179,14 @@ Toward an engine other people can build on:
 
 The gesture model is Figma's: **one finger pans**, a tap selects, and dragging a selected element moves it. Double-tap an element to edit its text, including custom types that opt in. Which gesture a drag performs is decided by the *input*, not the device, so a desktop with a touchscreen still draws a marquee with its mouse, and a **stylus draws rather than pans** — a pen is a drawing instrument.
 
+**Controls grow for a finger.** Where the primary pointer is coarse, the selection handles, endpoint and rotate grips, toolbar and zoom bar all take finger-sized hit areas, the bind radius a line endpoint snaps within widens, and the properties panel's inputs rise to 16 pixels so focusing one doesn't make Safari zoom the page. A mouse keeps the smaller chrome.
+
 Still missing, and being worked through in order:
 
 - **No pinch-to-zoom.** Use the zoom bar; zoom is otherwise wheel and Ctrl/⌘+wheel only.
 - **No marquee multi-select on touch**, since one finger now pans. Tap selects one element at a time.
 - **No commands without a keyboard.** Delete, copy, paste, undo and redo are keyboard-bound, and the context menu needs a right-click, so a tablet with no keyboard can draw and move but not delete.
-- **Touch targets are mouse-sized.** Resize and endpoint handles are around 18 to 20 pixels against a 44 pixel guideline.
-- **The panels assume a desktop.** The properties panel is a fixed 260 pixels and the toolbar overflows below roughly 360 pixels wide.
+- **The panel LAYOUT assumes a desktop.** Individual controls are finger-sized now, but the properties panel is still a fixed 260 pixels — most of a phone screen — and the toolbar overflows below roughly 360 pixels wide.
 
 ## Known limitations
 

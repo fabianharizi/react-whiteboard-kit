@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import usePointer from '../hooks/usePointer';
+import usePointer, { pansOnDrag } from '../hooks/usePointer';
 import UUID from '../methods/UUID'
 
 // The line-draw gesture: drag from one point to another, binding either end to
@@ -11,9 +11,10 @@ import UUID from '../methods/UUID'
 // shape is part of what `create: "line"` means: startX/startY/endX/endY plus
 // startBinding/endBinding, which is the contract defineElement documents.
 //
-// `hitTest(worldX, worldY)` is the same closure the SelectionBox endpoint drag
-// uses (App owns it), so drawing a line and re-dragging its endpoint agree on
-// what binds where — including the zoom-scaled pick radius.
+// `hitTest(worldX, worldY, coarse)` is the same closure the SelectionBox
+// endpoint drag uses (Whiteboard owns it), so drawing a line and re-dragging its
+// endpoint agree on what binds where — including the zoom-scaled pick radius and
+// the wider one a fingertip gets.
 
 export default function useLineTool(registry, ref, active, type, hitTest, toWorld, enablePreview, disablePreview, addElements, setActiveTool, session) {
   // World position of the pointerdown — the line's start endpoint, snapped to
@@ -26,7 +27,7 @@ export default function useLineTool(registry, ref, active, type, hitTest, toWorl
     cursor: "crosshair",
     onDown: (p) => {
       const w = toWorld(p.x, p.y)
-      const hit = hitTest(w.x, w.y)
+      const hit = hitTest(w.x, w.y, pansOnDrag(p.pointerType))
       startBinding.current = hit ? { uuid: hit.uuid, side: hit.side } : null
       start.current = hit ? hit.anchor : w
     },
@@ -37,7 +38,7 @@ export default function useLineTool(registry, ref, active, type, hitTest, toWorl
       // Snap the ghost to the anchor it would bind to and ring that anchor, so
       // the pending attachment is visible while drawing — not a surprise on
       // release. The start anchor stays ringed for a draw that began bound.
-      const hit = hitTest(cur.x, cur.y)
+      const hit = hitTest(cur.x, cur.y, pansOnDrag(p.pointerType))
       const end = hit ? hit.anchor : cur
       const anchors = [
         ...(startBinding.current ? [start.current] : []),
@@ -49,7 +50,7 @@ export default function useLineTool(registry, ref, active, type, hitTest, toWorl
     onUp: (p) => {
       const cur = toWorld(p.x, p.y)
       // Click-no-drag commits a default stub; only a real drag can bind the end.
-      const endHit = p.hasDragged ? hitTest(cur.x, cur.y) : null
+      const endHit = p.hasDragged ? hitTest(cur.x, cur.y, pansOnDrag(p.pointerType)) : null
       const end = endHit ? endHit.anchor
         : p.hasDragged ? cur
         : { x: start.current.x + 100, y: start.current.y }

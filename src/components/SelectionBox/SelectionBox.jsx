@@ -1,5 +1,5 @@
 import styles from "./SelectionBox.module.css"
-import usePointer from './../../utils/hooks/usePointer';
+import usePointer, { pansOnDrag } from './../../utils/hooks/usePointer';
 import { useRef, useState } from "react";
 import { rad, deg } from "../../utils/geometry/primitives";
 import { HANDLES, MIN_SIZE, handleOffset, snap15, resizeBox } from "../../utils/geometry/resize";
@@ -280,7 +280,7 @@ function LineHandle({ element, zoom, updateElements, box, hitTest, onCandidate, 
 
       // A moving endpoint is live (detached); over a bind candidate it snaps
       // to the anchor it would attach to. The binding itself commits on release.
-      const hit = hitTest ? hitTest(wx, wy) : null
+      const hit = hitTest ? hitTest(wx, wy, pansOnDrag(p.pointerType)) : null
       candidate.current = hit
       onCandidate?.(hit)
       updateElements([{

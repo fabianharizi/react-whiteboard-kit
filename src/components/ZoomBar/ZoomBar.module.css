@@ -34,3 +34,17 @@
   font-variant-numeric: tabular-nums;
   color: #ffffffaa;
 }
+
+/* Coarse pointers: 44px tap targets. The zoom bar matters more on touch than
+   anywhere else — until pinch lands (M4) it is the ONLY way to zoom. */
+@media (pointer: coarse) {
+  .zoombar button{
+    height: 44px;
+    min-width: 44px;
+  }
+
+  .readout{
+    min-width: 64px;
+    font-size: 14px;
+  }
+}

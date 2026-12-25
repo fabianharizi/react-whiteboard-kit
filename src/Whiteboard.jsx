@@ -141,8 +141,9 @@ export default function Whiteboard({ defaultContent = [], content, onChange, onS
   // One definition of "what would a line endpoint bind to at this world point",
   // shared by both binding gestures (drawing a line, dragging an endpoint), so
   // they agree — including the zoom-scaled pick radius and this instance's set
-  // of bindable types.
-  const hitTest = (wx, wy) => bindTargetAt(registry, liveContent, { x: wx, y: wy }, camera.zoom);
+  // of bindable types. `coarse` widens that radius for a fingertip; the caller
+  // passes it because only it knows which pointer is dragging.
+  const hitTest = (wx, wy, coarse) => bindTargetAt(registry, liveContent, { x: wx, y: wy }, camera.zoom, coarse);
 
   // The command registry: every app verb declared once, consumed by shortcuts,
   // ZoomBar and the context menu.

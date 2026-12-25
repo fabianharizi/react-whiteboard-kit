@@ -9,14 +9,20 @@ import { rotatePoint } from "../geometry/primitives"
 
 // Padding around the target's box, in SCREEN px (divided by zoom at use), so a
 // drop just outside the border still binds.
+//
+// The coarse value isn't vanity: connecting two shapes is a core whiteboard
+// action, and 10px of slack is most of a fingertip's worth of aiming error. The
+// caller says which to use, because only it knows what kind of pointer is
+// dragging — see pansOnDrag.
 const BIND_PAD = 10
+const TOUCH_BIND_PAD = 24
 
 // Topmost bindable element under a world point. Returns the target's uuid, the
 // nearest side (the one a dropped endpoint should anchor to) and that side's
 // anchor point — which is both where the endpoint snaps and where the UI marks
 // the pending attachment. Null when the point is over empty canvas.
-export function bindTargetAt(registry, content, worldPt, zoom = 1) {
-  const pad = BIND_PAD / zoom
+export function bindTargetAt(registry, content, worldPt, zoom = 1, coarse = false) {
+  const pad = (coarse ? TOUCH_BIND_PAD : BIND_PAD) / zoom
 
   // Content order is z-order, so scan topmost-first.
   for (let i = content.length - 1; i >= 0; i--) {

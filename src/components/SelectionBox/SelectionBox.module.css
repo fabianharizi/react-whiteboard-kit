@@ -96,3 +96,54 @@
 
 /* The bind-anchor marker lives in its own component (BindPoint) — the line tool
    renders the same thing while drawing, so it can't live in this module. */
+
+/* ---- Coarse pointers: finger-sized chrome ---------------------------------
+   `pointer: coarse` asks about the PRIMARY input, not whether a touchscreen
+   exists. That's the right question for SIZING: a laptop with a touchscreen is
+   driven by its mouse almost all the time, and `any-pointer: coarse` would give
+   it fat handles forever. CSS can't vary per event the way pansOnDrag does, so
+   the primary input is the honest proxy.
+
+   Both guidelines say 44px. These land at 38-40px deliberately: eight handles at
+   a true 44 would overlap each other AND the body-drag on any small element, so
+   the last few pixels cost more than they buy.
+
+   The VISUAL size grows too, not just the hit area. On touch you have to see
+   what you're about to grab — an 8px dot under a fingertip is invisible at the
+   moment it matters. */
+@media (pointer: coarse) {
+  .handle{
+    width: 14px;
+    height: 14px;
+  }
+
+  .endpoint,
+  .rotateHandle{
+    width: 16px;
+    height: 16px;
+  }
+
+  /* 14 + 2x12 = 38px, 16 + 2x12 = 40px. The ::before sits inside the
+     counter-scaled element, so these are screen px at any zoom. */
+  .handle::before,
+  .endpoint::before,
+  .rotateHandle::before{
+    inset: -12px;
+  }
+
+  /* Further off the edge: at 18px the rotate handle sits under the same finger
+     that's already holding the element. */
+  .rotateHandle{
+    top: calc(-32px / var(--cam-zoom));
+  }
+
+  /* Hit areas this large overlap on a small element, so decide who wins rather
+     than leaving it to DOM order (which currently favours the LAST edge handle).
+     Corners resize both axes, so they're the more useful grab. */
+  .handle[data-handle="nw"],
+  .handle[data-handle="ne"],
+  .handle[data-handle="se"],
+  .handle[data-handle="sw"]{
+    z-index: 1;
+  }
+}

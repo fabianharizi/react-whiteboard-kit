@@ -337,3 +337,37 @@
   color: #ffffffaa;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- Coarse pointers ------------------------------------------------------
+   THE iOS BUG: Safari zooms the whole page when a focused input's font is under
+   16px. This panel is 13px and every control inherits it, so tapping any field
+   zoomed the board out from under the user — and left it zoomed. A real defect
+   with a one-declaration fix.
+
+   Only the CONTROLS are raised; the labels stay 13px so the panel doesn't grow
+   wider. These rules come last in the file on purpose: `font: inherit` above
+   resets font-size, so order is what makes this win. */
+@media (pointer: coarse) {
+  .part input,
+  .input,
+  .textarea{
+    font-size: 16px;
+  }
+
+  /* Checkbox and swatch are the two things you aim a finger at in here. */
+  .toggle{
+    width: 20px;
+    height: 20px;
+  }
+
+  .color{
+    height: 34px;
+  }
+
+  /* Icon rows are the panel's smallest targets by far. */
+  .iconButton,
+  .iconTrigger,
+  .menuItem{
+    min-height: 34px;
+  }
+}
