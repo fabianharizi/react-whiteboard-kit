@@ -41,6 +41,12 @@ export default function useBoxTool(registry, ref, active, type, toWorld, enableP
       }])
       disablePreview()
       setActiveTool("select")
+    },
+    // Abandoned (a second finger took the camera, or the browser cancelled the
+    // touch): drop the ghost and commit nothing. The tool stays active, so the
+    // user can still draw once the pinch is over.
+    onCancel: () => {
+      disablePreview()
     }
   }, session)
 }

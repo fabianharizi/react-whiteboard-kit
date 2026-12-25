@@ -81,6 +81,14 @@ export default function usePenTool(registry, ref, active, type, toWorld, enableP
         // Registry create-defaults (stroke, opacity) plus the sampled stroke.
         properties: { ...(registry.definitionOf(type)?.defaults ?? {}), points: stroke },
       }])
+    },
+    // Abandoned: throw the stroke away. Emptying `points` matters as much as
+    // the ghost, because onMove draws whenever it holds any, and moves keep
+    // arriving from the finger that's still down.
+    onCancel: () => {
+      points.current = []
+      lastScreen.current = null
+      disablePreview()
     }
   }, session)
 }

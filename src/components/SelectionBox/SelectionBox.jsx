@@ -5,6 +5,13 @@ import { rad, deg } from "../../utils/geometry/primitives";
 import { HANDLES, MIN_SIZE, handleOffset, snap15, resizeBox } from "../../utils/geometry/resize";
 import { useRegistry } from "../../elements/RegistryContext";
 import BindPoint from "../BindPoint/BindPoint";
+import { restorePatch } from "./restore";
+
+// Writes an abandoned drag back. See restore.js for why it writes what it does.
+const putBack = (updateElements, written, members) => {
+  const patch = restorePatch(written, members)
+  if (patch) updateElements(patch)
+}
 
 // `interactive` gates all dragging: only the select tool may resize/move/rotate.
 // `zoom` converts pointer deltas (screen px) into world units; `toWorld` converts
@@ -89,6 +96,7 @@ function useBodyDrag(elements, zoom, updateElements, interactive, onActivate, se
   const registry = useRegistry()
   const ref = useRef(null)
   const origin = useRef(null)
+  const written = useRef(null)
 
   usePointer(ref, {
     active: interactive,
@@ -101,15 +109,20 @@ function useBodyDrag(elements, zoom, updateElements, interactive, onActivate, se
     onDown: () => {
       // Snapshots keep `type` so each member can be transformed by its own kind.
       origin.current = elements.map(el => ({ uuid: el.uuid, type: el.type, properties: { ...el.properties } }))
+      written.current = null
     },
     onMove: (p) => {
       if (!p.hasDragged) return
       const dx = (p.x - p.startX) / zoom
       const dy = (p.y - p.startY) / zoom
-      updateElements(origin.current.map(o => ({
+      updateElements(written.current = origin.current.map(o => ({
         uuid: o.uuid,
         properties: registry.geometryOf(o).translate(o.properties, dx, dy),
       })))
+    },
+    onCancel: () => {
+      putBack(updateElements, written.current, origin.current)
+      written.current = null
     },
   }, session)
 
@@ -123,6 +136,7 @@ function BoxHandle({ spec, elements, zoom, rotation, coverRotated, updateElement
   const registry = useRegistry()
   const ref = useRef(null)
   const origin = useRef(null)   // group box + member corners snapshotted at drag start
+  const written = useRef(null)
   const off = handleOffset(spec.pos)
 
   usePointer(ref, {
@@ -136,6 +150,7 @@ function BoxHandle({ spec, elements, zoom, rotation, coverRotated, updateElement
         members: elements.map(el => ({ uuid: el.uuid, type: el.type, properties: { ...el.properties } })),
         rotation,
       }
+      written.current = null
     },
     onMove: (p) => {
       if (!p.hasDragged) return
@@ -175,10 +190,14 @@ function BoxHandle({ spec, elements, zoom, rotation, coverRotated, updateElement
 
       // Each member maps itself from the old group box into the new one — a box
       // and a segment happen to do that identically today, but a path won't.
-      updateElements(o.members.map(m => ({
+      updateElements(written.current = o.members.map(m => ({
         uuid: m.uuid,
         properties: registry.geometryOf(m).mapIntoBox(m.properties, o.box, next),
       })))
+    },
+    onCancel: () => {
+      putBack(updateElements, written.current, origin.current.members)
+      written.current = null
     },
   }, session)
 
@@ -203,6 +222,7 @@ function RotateHandle({ elements, toWorld, updateElements, session }) {
   const registry = useRegistry()
   const ref = useRef(null)
   const origin = useRef(null)
+  const written = useRef(null)
 
   usePointer(ref, {
     active: true,
@@ -219,6 +239,7 @@ function RotateHandle({ elements, toWorld, updateElements, session }) {
         // stores its rotation has. A lone segment falls back to delta snapping.
         single: elements.length === 1 && registry.geometryOf(elements[0]).storesRotation,
       }
+      written.current = null
     },
     onMove: (p) => {
       if (!p.hasDragged) return
@@ -231,10 +252,14 @@ function RotateHandle({ elements, toWorld, updateElements, session }) {
         delta = o.single ? snap15(at + delta) - at : snap15(delta)
       }
 
-      updateElements(o.members.map(m => ({
+      updateElements(written.current = o.members.map(m => ({
         uuid: m.uuid,
         properties: registry.geometryOf(m).rotate(m.properties, o.center, delta),
       })))
+    },
+    onCancel: () => {
+      putBack(updateElements, written.current, origin.current.members)
+      written.current = null
     },
   }, session)
 
@@ -268,11 +293,17 @@ function LineHandle({ element, zoom, updateElements, box, hitTest, onCandidate, 
   const ref = useRef(null)
   const origin = useRef(null)
   const candidate = useRef(null)
+  const written = useRef(null)
 
   usePointer(ref, {
     active: true,
     cursor: "move",
-    onDown: () => { origin.current = { x: element.properties[keyX], y: element.properties[keyY] } },
+    // The binding is snapshotted too: dragging detaches it, so an abandoned
+    // drag has to re-attach the endpoint, not just move it back.
+    onDown: () => {
+      origin.current = { x: element.properties[keyX], y: element.properties[keyY], binding: element.properties[bindKey] ?? null }
+      written.current = null
+    },
     onMove: (p) => {
       if (!p.hasDragged) return
       const wx = origin.current.x + (p.x - p.startX) / zoom
@@ -283,7 +314,7 @@ function LineHandle({ element, zoom, updateElements, box, hitTest, onCandidate, 
       const hit = hitTest ? hitTest(wx, wy, pansOnDrag(p.pointerType)) : null
       candidate.current = hit
       onCandidate?.(hit)
-      updateElements([{
+      updateElements(written.current = [{
         uuid: element.uuid,
         properties: {
           [keyX]: hit ? hit.anchor.x : wx,
@@ -300,6 +331,15 @@ function LineHandle({ element, zoom, updateElements, box, hitTest, onCandidate, 
         uuid: element.uuid,
         properties: { [bindKey]: { uuid: hit.uuid, side: hit.side } }
       }])
+    },
+    onCancel: () => {
+      candidate.current = null
+      onCandidate?.(null)
+      putBack(updateElements, written.current, [{
+        uuid: element.uuid,
+        properties: { [keyX]: origin.current.x, [keyY]: origin.current.y, [bindKey]: origin.current.binding },
+      }])
+      written.current = null
     },
   }, session)
 

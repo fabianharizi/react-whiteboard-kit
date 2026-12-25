@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { clampZoom, clientToWorld, zoomAround, MIN_ZOOM, MAX_ZOOM } from "../methods/camera";
+import { pinchCamera } from "../methods/pinch";
 
 // The camera owns the viewport: pan (x, y) and zoom. The world div is rendered
 // with `translate(x, y) scale(zoom)` INSIDE the board, so pan is in BOARD space
@@ -51,6 +52,15 @@ export default function useCamera(boardRef) {
     setCamera(cam => zoomAround(cam, clientX - rect.left, clientY - rect.top, cam.zoom * factor));
   };
 
+  // One step of a two-finger pinch, given the finger pair before and after in
+  // CLIENT coords. Converted once here so pinch.js stays in board space like
+  // the rest of the camera maths.
+  const pinchBy = (from, to) => {
+    const rect = boardRect();
+    const board = (p) => ({ x: p.x - rect.left, y: p.y - rect.top });
+    setCamera(cam => pinchCamera(cam, from.map(board), to.map(board)));
+  };
+
   // Absolute zoom, anchored at the board's centre (buttons / shortcuts / reset).
   // offsetWidth/Height are already board-space, so they need no conversion.
   const zoomTo = (zoom) => {
@@ -94,6 +104,7 @@ export default function useCamera(boardRef) {
   return {
     "camera": camera,
     "panBy": panBy,
+    "pinchBy": pinchBy,
     "zoomTo": zoomTo,
     "toWorld": toWorld
   };

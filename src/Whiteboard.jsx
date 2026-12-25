@@ -12,6 +12,7 @@ import ZoomBar from './components/ZoomBar/ZoomBar';
 import ContextMenu from './components/ContextMenu/ContextMenu';
 import useContent from './utils/hooks/useContent';
 import useCamera from './utils/hooks/useCamera';
+import useTouchGestures from './utils/hooks/useTouchGestures';
 import usePreview from './utils/hooks/usePreview';
 import useSelectTool from './utils/tools/useSelectTool';
 import useMoveTool from './utils/tools/useMoveTool';
@@ -110,15 +111,17 @@ export default function Whiteboard({ defaultContent = [], content, onChange, onS
   const [activeTool, setActiveTool] = useState("select");
 
   // This instance's pointer session — the state every usePointer on this canvas
-  // shares: the double-click pairing record, and how many gestures are in
-  // flight. useState's lazy initialiser rather than a ref, so it's created once
-  // AND readable during render without reaching into `ref.current`.
+  // shares: the double-click pairing record, the gestures in flight, and who
+  // owns the camera while two fingers are down. useState's lazy initialiser
+  // rather than a ref, so it's created once AND readable during render without
+  // reaching into `ref.current`.
   const [pointerSession] = useState(createPointerSession);
   // Controlled when `content` is passed, else uncontrolled from defaultContent.
   // `onChange` fires from useContent on internal edits only (never on the
   // controlled reconciliation), so external changes don't echo back.
   const {content: liveContent, selectedElements, getElement, addElements, selectElements, updateElements, deleteElements, undo, redo, canUndo, canRedo} = useContent(registry, content ?? defaultContent, content, onChange, onSelectionChange);
-  const {camera, panBy, zoomTo, toWorld} = useCamera(boardRef);
+  const {camera, panBy, pinchBy, zoomTo, toWorld} = useCamera(boardRef);
+  useTouchGestures(boardRef, { panBy, pinchBy }, pointerSession);
   const {preview, enablePreview, disablePreview} = usePreview();
 
   // uuid of the element being edited in place, or null. Only text elements are

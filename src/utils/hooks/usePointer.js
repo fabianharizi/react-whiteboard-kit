@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 
 // This hook wires pointerdown/move/up listeners on ref.current and delivers them to the consumer's callbacks while active is true. Reset on deactivation.
 
@@ -59,6 +59,14 @@ export function createPointerSession() {
   // How many pointer gestures are in flight on this canvas.
   let gestures = 0;
 
+  // How to abandon each gesture in flight, registered by the usePointer that
+  // holds it. A Set of functions rather than a count, because claiming the
+  // camera has to REACH those gestures, not just know they exist.
+  const abandoners = new Set();
+
+  // Two fingers own the camera (see useTouchGestures) until the last one lifts.
+  let cameraClaimed = false;
+
   return {
     // Does this click pair with the previous one? Consumes the pair when it
     // does, so a third click opens a fresh one rather than chaining.
@@ -76,8 +84,30 @@ export function createPointerSession() {
       return isDouble;
     },
 
-    beginGesture() { gestures += 1 },
-    endGesture() { gestures -= 1 },
+    // `abandon` is optional so a bare count still works (and the tests that
+    // only care about idleness can stay simple).
+    beginGesture(abandon) {
+      gestures += 1;
+      if (abandon) abandoners.add(abandon);
+    },
+    endGesture(abandon) {
+      gestures -= 1;
+      if (abandon) abandoners.delete(abandon);
+    },
+
+    // A second finger landed: the camera wins, and whatever the first finger
+    // started is ABANDONED, not committed. Committing would leave a pinch's
+    // stray rectangle or half-dragged shape behind, since the first finger was
+    // already a gesture by the time the second arrived.
+    //
+    // Iterates a copy: abandoning ends the gesture, which deletes from the Set.
+    claimCamera() {
+      cameraClaimed = true;
+      for (const abandon of [...abandoners]) abandon();
+    },
+    releaseCamera() { cameraClaimed = false },
+    // While true, no pointer gesture may start.
+    cameraClaimed() { return cameraClaimed },
 
     // No gesture in flight. A gesture is an uncommitted transaction — a drag
     // snapshots geometry at pointerdown and writes "snapshot + total delta" on
@@ -120,28 +150,63 @@ export default function usePointer(ref, callback, session = UNOWNED_SESSION) {
   // guarded here rather than trusting any one of them to be the last word.
   const counted = useRef(false);
 
+  // The pointer this instance captured, so an abandon can release it.
+  const pointerId = useRef(null);
+
+  // The session calls this when the camera is claimed mid-gesture. The tool
+  // hears onCancel, the same as a browser pointercancel, and must undo whatever
+  // it has shown or written so far. Clearing `sawDown` matters too: the finger
+  // that started this gesture is still down, and its eventual `click` must not
+  // select or deselect anything.
+  //
+  // Two halves, for the reason latestCallback has two. The session holds
+  // `abandon` by identity between begin and end, so it must be stable
+  // (useState's initialiser makes it once). What it DOES needs this render's
+  // helpers, which are declared below and call `abandon` themselves, so the
+  // body lives in a ref an effect refreshes. It can only run after a
+  // pointerdown, by which time the effect has always run.
+  const abandonBody = useRef(null);
+  const [abandon] = useState(() => () => abandonBody.current?.());
+
   const beginGesture = () => {
     if (counted.current) return;
     counted.current = true;
-    session.beginGesture();
+    session.beginGesture(abandon);
   };
 
   const endGesture = () => {
     if (!counted.current) return;
     counted.current = false;
-    session.endGesture();
+    session.endGesture(abandon);
   };
 
   // Cursor type handling
 
   const setCursor = (type) => {ref.current.style.cursor = type ?? latestCallback.current.cursor ?? 'default'}
 
+  useEffect(() => {
+    abandonBody.current = () => {
+      const id = pointerId.current;
+      if (id !== null && ref.current?.hasPointerCapture?.(id)) ref.current.releasePointerCapture(id);
+      sawDown.current = false;
+      endGesture();
+      latestCallback.current.onCancel?.(
+        pointer.current = { ...pointer.current, isDown: false },
+        setCursor
+      );
+    };
+  });
+
   // Gets starting position when pointer is down
   const handleDown = (e) => {
     if (!e.isPrimary || e.button !== 0 || !latestCallback.current.active) return;
-    
+    // Mid-pinch every finger belongs to the camera. A new touch is never
+    // primary while others are down, so this is the belt to that braces.
+    if (session.cameraClaimed()) return;
+
     e.stopPropagation();
     ref.current.setPointerCapture(e.pointerId)
+    pointerId.current = e.pointerId;
     sawDown.current = true;
     beginGesture();
 
@@ -228,12 +293,20 @@ export default function usePointer(ref, callback, session = UNOWNED_SESSION) {
     pointer.current = { ...pointer.current, isDown: false };
   };
 
-  // Sets isDown to false when pointer is up
+  // The browser gave up on the pointer (a system gesture, a palm, the page
+  // losing focus). The tool hears onCancel and undoes what it started.
   const handleCancel = (e) => {
     if (!e.isPrimary || !latestCallback.current.active) return;
-    
+
     sawDown.current = false;
     endGesture();
+
+    // Only a gesture this instance is running, for the reason handleUp gives.
+    // It matters more here: onCancel PUTS THINGS BACK (a drag restores its
+    // snapshot), so a cancel for some other press would revert an edit that
+    // had already finished.
+    if (!pointer.current.isDown) return;
+
     latestCallback.current.onCancel?.(
       pointer.current = {
         ...pointer.current,

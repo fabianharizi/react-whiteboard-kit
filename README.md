@@ -16,7 +16,7 @@ That has a practical payoff: any element type you can render as a DOM node — a
 
 ## What's built
 
-- **Camera viewport** — pan anywhere, zoom 10%–800% anchored at the cursor. Wheel pans, Shift+wheel pans horizontally, Ctrl/⌘+wheel (or trackpad pinch) zooms. The grid and origin crosshair stay 1px-crisp at any zoom.
+- **Camera viewport** — pan anywhere, zoom 10%–800% anchored at the cursor. Wheel pans, Shift+wheel pans horizontally, Ctrl/⌘+wheel (or trackpad pinch) zooms. On a touchscreen, one finger pans and two fingers pinch. The grid and origin crosshair stay 1px-crisp at any zoom.
 - **Selection** — click or marquee, any number of elements. One selection box for any count, with move, proportional resize (Shift locks aspect) and rotation (Shift snaps to 15°).
 - **Connector lines** — an endpoint binds to a shape's edge and stays glued through move, resize and rotate. Straight, curved or elbow routing with arrowheads. Bindings resolve at read time, so moving a shape re-routes its lines with no write cascade.
 - **Undo / redo** — whole-snapshot history where writes coalesce by *which elements × which properties*, so one drag or one burst of typing is a single `Ctrl+Z`. Undo and redo stand down while a pointer gesture is in flight, so a drag can never be undone out from under itself.
@@ -181,14 +181,15 @@ Toward an engine other people can build on:
 
 The gesture model is Figma's: **one finger pans**, a tap selects, and dragging a selected element moves it. Double-tap an element to edit its text, including custom types that opt in. Which gesture a drag performs is decided by the *input*, not the device, so a desktop with a touchscreen still draws a marquee with its mouse, and a **stylus draws rather than pans** — a pen is a drawing instrument.
 
+**Two fingers move the camera**, whatever tool is active: pinch to zoom, drag to pan, with the canvas staying under your fingers. If one finger had already started something when the second landed, such as a drawing, a marquee or a drag, that gesture is cancelled and anything it moved goes back. A pinch that ends one finger at a time keeps panning with the last finger until it lifts.
+
 **Controls grow for a finger.** Where the primary pointer is coarse, the selection handles, endpoint and rotate grips, toolbar and zoom bar all take finger-sized hit areas, the bind radius a line endpoint snaps within widens, and the properties panel's inputs rise to 16 pixels so focusing one doesn't make Safari zoom the page. A mouse keeps the smaller chrome.
 
 Still missing, and being worked through in order:
 
-- **No pinch-to-zoom.** Use the zoom bar; zoom is otherwise wheel and Ctrl/⌘+wheel only.
 - **No marquee multi-select on touch**, since one finger now pans. Tap selects one element at a time.
 - **No commands without a keyboard.** Delete, copy, paste, undo and redo are keyboard-bound, and the context menu needs a right-click, so a tablet with no keyboard can draw and move but not delete.
-- **The panel LAYOUT assumes a desktop.** Individual controls are finger-sized now, but the properties panel is still a fixed 260 pixels — most of a phone screen — and the toolbar overflows below roughly 360 pixels wide.
+- **The on-screen keyboard isn't accounted for.** Nothing scrolls an element being edited into view when the keyboard covers it, and the context menu positions itself against the full window rather than the part the keyboard leaves visible.
 
 ## Known limitations
 

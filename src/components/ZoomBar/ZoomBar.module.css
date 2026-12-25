@@ -35,8 +35,8 @@
   color: #ffffffaa;
 }
 
-/* Coarse pointers: 44px tap targets. The zoom bar matters more on touch than
-   anywhere else — until pinch lands (M4) it is the ONLY way to zoom. */
+/* Coarse pointers: 44px tap targets. Pinch now zooms on touch, but the bar is
+   still the only way to hit an exact level or reset to 100%. */
 @media (pointer: coarse) {
   .zoombar button{
     height: 44px;

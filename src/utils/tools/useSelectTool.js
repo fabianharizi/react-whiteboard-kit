@@ -98,6 +98,13 @@ export default function useSelectTool(registry, ref, active, content, selectElem
       const el = p.target?.closest('[data-uuid]');
       selectElements(el ? [el.getAttribute('data-uuid')] : []);
       disablePreview()
+    },
+    // Abandoned mid-marquee or mid-pan: the marquee selects nothing, and a pan
+    // simply stops where it is (the camera isn't content, so there's nothing
+    // to put back).
+    onCancel: () => {
+      panning.current = false
+      disablePreview()
     }
   }, session)
 }

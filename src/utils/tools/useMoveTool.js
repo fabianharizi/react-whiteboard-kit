@@ -22,6 +22,9 @@ export default function useMoveTool(ref, active, panBy, session) {
     },
     onUp: (p, setCursor) => {
       setCursor()
+    },
+    onCancel: (p, setCursor) => {
+      setCursor()
     }
   }, session)
 }

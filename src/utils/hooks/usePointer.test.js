@@ -159,3 +159,56 @@ describe("double-tap on touch", () => {
     expect(s.pairClick(120, 100, 1100)).toBe(false)
   })
 })
+
+describe("camera claim (two-finger arbitration)", () => {
+  it("abandons every gesture in flight when the camera is claimed", () => {
+    const s = createPointerSession()
+    const abandoned = []
+    const a = () => { abandoned.push("a"); s.endGesture(a) }
+    const b = () => { abandoned.push("b"); s.endGesture(b) }
+    s.beginGesture(a)
+    s.beginGesture(b)
+
+    s.claimCamera()
+    expect(abandoned.sort()).toEqual(["a", "b"])
+    expect(s.isIdle()).toBe(true)
+  })
+
+  it("doesn't abandon a gesture that already ended", () => {
+    const s = createPointerSession()
+    let calls = 0
+    const a = () => { calls += 1 }
+    s.beginGesture(a)
+    s.endGesture(a)
+    s.claimCamera()
+    expect(calls).toBe(0)
+  })
+
+  it("holds the camera until released", () => {
+    const s = createPointerSession()
+    expect(s.cameraClaimed()).toBe(false)
+    s.claimCamera()
+    expect(s.cameraClaimed()).toBe(true)
+    s.releaseCamera()
+    expect(s.cameraClaimed()).toBe(false)
+  })
+
+  it("keeps a bare count working for callers with nothing to abandon", () => {
+    const s = createPointerSession()
+    s.beginGesture()
+    s.claimCamera()
+    expect(s.isIdle()).toBe(false)
+    s.endGesture()
+    expect(s.isIdle()).toBe(true)
+  })
+
+  it("doesn't reach into another whiteboard's gestures", () => {
+    const one = createPointerSession()
+    const two = createPointerSession()
+    let calls = 0
+    two.beginGesture(() => { calls += 1 })
+    one.claimCamera()
+    expect(calls).toBe(0)
+    expect(two.cameraClaimed()).toBe(false)
+  })
+})
