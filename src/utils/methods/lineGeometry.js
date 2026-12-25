@@ -200,6 +200,29 @@ const pullBack = (tip, from, by) => {
   return u ? { x: tip.x - u.x * by, y: tip.y - u.y * by } : tip
 }
 
+// What a line looks like when its properties don't say. One table, because two
+// things draw a line's route and must agree to the pixel: the line itself
+// (components/Line) and the drag stroke a lone selected line gets
+// (SelectionBox). With the defaults copied into each, a missing `headEnd` made
+// one trim the route for an arrowhead and the other not.
+export const LINE_DEFAULTS = {
+  strokeColor: "#ffffff",
+  strokeWidth: 2,
+  strokeStyle: "solid",
+  headStart: "none",
+  headEnd: "arrow",
+  routing: "straight",
+  startSide: null, endSide: null,
+  startDir: null, endDir: null,
+}
+
+// The route a line DRAWS and hit-tests: built from its routing, then trimmed
+// for its arrowheads. Returns `{ route, arrows }`, the stroke and the triangles.
+export const lineRoute = (properties) => {
+  const p = { ...LINE_DEFAULTS, ...properties }
+  return decorateRoute(buildRoute(p, p.routing), p)
+}
+
 // Apply arrowheads to a route: returns a (possibly shortened) copy of the route
 // plus the triangles to fill. The tangent at each tip comes from the adjacent
 // route point — for cubics that's the neighboring control point.

@@ -209,6 +209,7 @@ Things a consumer will hit today, most consequential first. The first group is w
 - **Copy and paste are internal** to one instance — nothing reaches the system clipboard.
 - **`elementTypes` only adds.** There is no way to remove or replace a built-in, so a constrained board — sticky notes only, or no freehand pen — can't be built yet.
 - **Geometry kinds are a closed set.** A custom type reuses `box`, `segment` or `path`; registering a new kind isn't possible, and naming one that doesn't exist throws at registry-build time.
+- **An unfilled shape is pressable across its whole area**, by design: a frame or box is selected by clicking inside it, not by hunting for its outline. The cost is that one drawn *over* other elements covers them until z-order operations exist; for now, draw the frame first.
 - The marquee ignores rotation — it tests unrotated bounding boxes, so a rotated element's visual overhang doesn't register hits. Click-selection is exact.
 - Line chrome and marquee hit-testing are routing-unaware: a curve's belly or an elbow's stubs fall outside the selection box.
 - Elbow routes have no obstacle avoidance.

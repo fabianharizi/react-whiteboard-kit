@@ -19,7 +19,7 @@
 /* A lone line: its box is only the endpoints' bounding box, so as a frame it's
    noise — the endpoint dots are the real affordance. Transparent rather than
    `border: none` so the box geometry (and the handle offsets measured inside it)
-   doesn't shift by a pixel. The div still catches body-drag. */
+   doesn't shift by a pixel. */
 .box.bare{
   border-color: transparent;
 }
@@ -27,6 +27,30 @@
 /* Interactive (select tool): the interior is the body-drag target. */
 .box.interactive{
   pointer-events: auto;
+  cursor: move;
+}
+
+/* ...except for a lone line, whose interior is mostly empty space beside the
+   stroke. The stroke itself is the drag target there (`.lineBody`), and the
+   handles opt back in on their own. After `.interactive` so it wins. */
+.box.bare.interactive{
+  pointer-events: none;
+  cursor: default;
+}
+
+/* The lone line's draggable stroke. Overflows its zero-size frame the way the
+   line's own svg does, and only the stroke takes events. */
+.lineBody{
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.lineBody path{
+  pointer-events: stroke;
   cursor: move;
 }
 

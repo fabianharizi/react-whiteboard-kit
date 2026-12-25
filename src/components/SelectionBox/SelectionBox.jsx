@@ -6,6 +6,7 @@ import { HANDLES, MIN_SIZE, handleOffset, snap15, resizeBox } from "../../utils/
 import { useRegistry } from "../../elements/RegistryContext";
 import BindPoint from "../BindPoint/BindPoint";
 import { restorePatch } from "./restore";
+import { LINE_DEFAULTS, lineRoute, pathD } from "../../utils/methods/lineGeometry";
 
 // Writes an abandoned drag back. See restore.js for why it writes what it does.
 const putBack = (updateElements, written, members) => {
@@ -69,6 +70,7 @@ export default function SelectionBox({ elements, zoom, toWorld, updateElements, 
         "--rotation": rotation + "deg",
       }}
     >
+      {interactive && loneLine && <LineBody line={loneLine} box={box} />}
       {interactive && (loneLine
         ? <LineHandles element={loneLine} zoom={zoom} updateElements={updateElements} box={box} hitTest={hitTest} onCandidate={setBindCandidate} session={session} />
         : <>
@@ -266,6 +268,36 @@ function RotateHandle({ elements, toWorld, updateElements, session }) {
   }, session)
 
   return <span className={styles.rotateHandle} ref={ref} data-handle="rotate" />
+}
+
+// What you press to drag a lone line: its own stroke, not its bounding box.
+//
+// A diagonal line's box is mostly empty triangles, and the box used to catch
+// presses across all of it, so pressing beside the line moved it instead of
+// reaching what was underneath (audit item 22). The box now ignores pointer
+// events for a lone line (`.bare` in the CSS) and this draws an invisible copy
+// of the line's hit stroke inside it. Presses on that stroke still reach the
+// box's body-drag listener, because events bubble from a child to its parent
+// whatever the parent's own `pointer-events` says; everywhere else they fall
+// through to the canvas.
+//
+// Same route (lineRoute, arrowhead trim included) and width as the line's own
+// hit path in components/Line, so what you can press to select a line is
+// exactly what you can press to drag it; a test pins that. Coordinates are
+// box-relative, the convention the endpoint handles use.
+function LineBody({ line, box }) {
+  const p = { ...LINE_DEFAULTS, ...line.properties }
+  const { route } = lineRoute(p)
+  return (
+    <svg className={styles.lineBody} aria-hidden="true">
+      <path
+        d={pathD(route, box.left, box.top)}
+        fill="none"
+        stroke="transparent"
+        strokeWidth={p.strokeWidth + 8}
+      />
+    </svg>
+  )
 }
 
 // A lone line gets one handle per endpoint, dragging the endpoint directly so

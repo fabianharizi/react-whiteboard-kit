@@ -1,5 +1,5 @@
 import styles from "./Line.module.css"
-import { buildRoute, decorateRoute, routeBounds, pathD, trianglePathD } from "../../utils/methods/lineGeometry"
+import { LINE_DEFAULTS, lineRoute, routeBounds, pathD, trianglePathD } from "../../utils/methods/lineGeometry"
 
 // Lines render as SVG — curves, elbows, and arrowheads need real paths. The
 // component is dumb: it draws whatever endpoint props it's given (binding
@@ -14,19 +14,9 @@ export default function Line({
   properties
 }){
 
-  const p = {
-    strokeColor: "#ffffff",
-    strokeWidth: 2,
-    strokeStyle: "solid",
-    headStart: "none",
-    headEnd: "arrow",
-    routing: "straight",
-    startSide: null, endSide: null,
-    startDir: null, endDir: null,
-    ...properties
-  }
+  const p = { ...LINE_DEFAULTS, ...properties }
 
-  const { route, arrows } = decorateRoute(buildRoute(p, p.routing), p)
+  const { route, arrows } = lineRoute(p)
   const b = routeBounds(route, arrows)
 
   const dash = p.strokeStyle === "dashed" ? `${p.strokeWidth * 3} ${p.strokeWidth * 2}`
