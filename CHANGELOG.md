@@ -25,4 +25,4 @@ First public release.
 
 These are listed in the README. In short: no marquee selection on touch, `elementTypes` can add types but not remove built-ins, no z-order or grouping, copy and paste stay inside one board, a small programmatic API, dark panels only, and custom line or pen types must render their own SVG.
 
-[0.1.0]: https://github.com/fabianharizi/sketch-whiteboard/releases/tag/v0.1.0
+[0.1.0]: https://github.com/fabianharizi/react-whiteboard-kit/releases/tag/v0.1.0

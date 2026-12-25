@@ -14,10 +14,10 @@
   "author": "Fabian Harizi",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/fabianharizi/sketch-whiteboard.git"
+    "url": "git+https://github.com/fabianharizi/react-whiteboard-kit.git"
   },
-  "homepage": "https://github.com/fabianharizi/sketch-whiteboard#readme",
-  "bugs": "https://github.com/fabianharizi/sketch-whiteboard/issues",
+  "homepage": "https://github.com/fabianharizi/react-whiteboard-kit#readme",
+  "bugs": "https://github.com/fabianharizi/react-whiteboard-kit/issues",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",

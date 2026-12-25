@@ -19,11 +19,6 @@ const EXTERNAL = [/^react($|\/)/, /^react-dom($|\/)/, /^lucide-react($|\/)/]
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
 
-  // A GitHub Pages project site is served from /<repo>/, not the domain root,
-  // so the Pages workflow passes DEMO_BASE. Read from the environment rather
-  // than hardcoded so a local `build:demo` + `preview` still works at /.
-  base: mode === 'demo' ? (process.env.DEMO_BASE ?? '/') : '/',
-
   build: mode === 'demo'
     ? { outDir: 'dist-demo' }
     : {

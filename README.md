@@ -4,7 +4,7 @@ A whiteboard **engine** for React: the infinite canvas, selection, connectors, u
 
 Every object on the canvas is a **real DOM element**, not pixels on a `<canvas>`. So anything you can render in React (a rich text block, a chart, a form, a video) can be a whiteboard element, and you never write rendering or hit-testing code.
 
-**[Live demo](https://fabianharizi.github.io/sketch-whiteboard/)** · [API reference](./docs/api.md) · [Custom element types](./docs/custom-elements.md) · [Content format](./docs/content-format.md)
+**[Live demo](https://react-whiteboard-kit.vercel.app/)** · [API reference](./docs/api.md) · [Custom element types](./docs/custom-elements.md) · [Content format](./docs/content-format.md)
 
 > **Status: 0.x, pre-release.** Usable, tested, and typed, but the API may still change between minor versions until 1.0. See [Known limitations](#known-limitations).
 
