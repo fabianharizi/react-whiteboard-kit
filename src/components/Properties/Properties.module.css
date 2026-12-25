@@ -43,6 +43,15 @@
   border-bottom: 0;
 }
 
+/* Folded, it's a label, not a form: it shrinks to its heading (capped, the uuid
+   ellipsises) instead of holding the open panel's width over the canvas. Open,
+   it's back to its full size, since the fields need that width. */
+.properties[data-collapsed="true"]{
+  width: auto;
+  max-width: min(200px, 100%);
+  padding: 8px 10px;
+}
+
 .collapse{
   display: flex;
   align-items: center;

@@ -71,3 +71,29 @@
     height: 44px;
   }
 }
+
+/* Phones: the toolbar was the widest thing on screen and still didn't fit.
+   The icon fills its button, so a 44px button drew a 44px glyph; padding keeps
+   a 38px target while the glyph drops to 22px, and the chrome around the
+   buttons tightens to match. Narrow AND coarse: a narrow desktop window already
+   has 35px buttons and nothing to gain. */
+@media (max-width: 720px) and (pointer: coarse) {
+  .toolbar{
+    padding: 3px;
+  }
+
+  .toolbar .group{
+    gap: 1px;
+  }
+  .toolbar .group:not(:nth-last-child(1)){
+    padding-right: 3px;
+    margin-right: 3px;
+  }
+
+  .toolbar button{
+    box-sizing: border-box;
+    width: 38px;
+    height: 38px;
+    padding: 8px;
+  }
+}
