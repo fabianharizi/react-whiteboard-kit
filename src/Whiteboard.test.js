@@ -132,3 +132,28 @@ describe("custom types on non-box gestures", () => {
     expect(html).toContain('title="Pen (P)"')
   })
 })
+
+// Audit item 26. Static markup is exactly where accessible names live, so this
+// is one corner of interaction that CAN be pinned without a DOM.
+describe("keyboard and assistive-tech access", () => {
+  it("puts the canvas in the tab order, named, as an application", () => {
+    const html = mount()
+    expect(html).toMatch(/<div[^>]*tabindex="0"[^>]*role="application"[^>]*aria-label="Whiteboard"/)
+  })
+
+  it("names the tools and says which one is active", () => {
+    const html = mount()
+    expect(html).toContain('role="toolbar" aria-label="Tools"')
+    expect(html).toMatch(/aria-label="Select" aria-pressed="true"/)
+    expect(html).toMatch(/aria-label="Rectangle" aria-pressed="false" aria-keyshortcuts="R"/)
+  })
+
+  it("names the zoom controls, with the level in the reset button's name", () => {
+    const html = mount()
+    expect(html).toContain('aria-label="Zoom in"')
+    expect(html).toContain('aria-label="Zoom out"')
+    expect(html).toMatch(/aria-label="Reset zoom, currently \d+%"/)
+    // From the command, so `mod` reads as both modifiers, not a hardcoded Ctrl.
+    expect(html).toContain('aria-keyshortcuts="Control+= Meta+="')
+  })
+})

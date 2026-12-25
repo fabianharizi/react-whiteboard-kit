@@ -72,10 +72,17 @@
   user-select: text;
 }
 
-/* The root is focusable (tabIndex -1) only so keyboard shortcuts can scope to it
-   — it's a container, not a control, so it shows no focus ring. */
+/* The root is in the tab order so a keyboard can reach the canvas. It takes
+   focus on every canvas press too (so shortcuts scope to it), and a ring on
+   each click would be noise, so the ring is for :focus-visible only, which
+   the browser grants to keyboard focus and not to a press. Inset, because the
+   root clips its overflow and an outside ring would be cut off. */
 .whiteboard:focus {
   outline: none;
+}
+.whiteboard:focus-visible {
+  outline: 2px solid var(--wb-accent, #6c6cff);
+  outline-offset: -2px;
 }
 
 .interface {

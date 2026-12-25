@@ -128,7 +128,7 @@ An element naming a family you no longer declare still renders as itself rather 
 
 **Styles ship as a separate stylesheet**, imported once anywhere in your app. Nothing is injected at runtime, so you control when it loads and your own rules can override it afterwards — and it needs no `unsafe-inline` in your CSP. Forget the import and the canvas renders unpositioned; it will tell you so in the console.
 
-`theme` overrides `--wb-*` design tokens (`accent`, `surface`, `grid`, `panel-bg`, `panel-fg`) that cascade to the panels and canvas — or set the same variables via `style`/CSS. Keyboard shortcuts are scoped to the focused instance, so several whiteboards coexist on one page.
+`theme` overrides `--wb-*` design tokens (`accent`, `surface`, `grid`, `panel-bg`, `panel-fg`) that cascade to the panels and canvas — or set the same variables via `style`/CSS. Keyboard shortcuts are scoped to the focused instance, so several whiteboards coexist on one page. The canvas is reachable with Tab (with a focus ring for keyboard focus only), and the toolbar and zoom controls carry accessible names, the active tool's pressed state and their shortcuts; arrow keys move along the toolbar.
 
 ## Saving and loading
 

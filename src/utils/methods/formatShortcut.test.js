@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import formatShortcut from "./formatShortcut"
+import formatShortcut, { ariaShortcuts } from "./formatShortcut"
 
 // The one spelling of a shortcut in the UI: the context menu's hint column and
 // the toolbar tooltips both come through here.
@@ -47,5 +47,25 @@ describe("formatShortcut", () => {
   // A command declared with no modifier still renders, since `delete` has none.
   it("handles an array whose first entry is a bare key", () => {
     expect(formatShortcut(["delete", "backspace"])).toBe("Delete")
+  })
+})
+
+describe("ariaShortcuts", () => {
+  it("names keys the way aria-keyshortcuts expects", () => {
+    expect(ariaShortcuts("r")).toBe("R")
+    expect(ariaShortcuts("shift+alt+p")).toBe("Shift+Alt+P")
+  })
+
+  it("lists mod as both Control and Meta, since either works", () => {
+    expect(ariaShortcuts("mod+0")).toBe("Control+0 Meta+0")
+  })
+
+  it("lists every binding, not just the first", () => {
+    expect(ariaShortcuts(["delete", "backspace"])).toBe("Delete Backspace")
+  })
+
+  it("gives nothing for a tool without a shortcut", () => {
+    expect(ariaShortcuts(undefined)).toBe(undefined)
+    expect(ariaShortcuts([])).toBe(undefined)
   })
 })

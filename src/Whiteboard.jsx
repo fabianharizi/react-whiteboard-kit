@@ -262,9 +262,16 @@ export default function Whiteboard({ defaultContent = [], content, onChange, onS
   return (
     <RegistryProvider value={registry}>
       <FontsProvider value={fontSet}>
+      {/* Reachable with Tab (audit item 26): it was tabIndex -1, so a keyboard
+          user could never focus the canvas and none of its shortcuts were
+          reachable without a mouse. `application` tells a screen reader to
+          pass keys through rather than use them for its own browsing, which is
+          what a canvas with its own shortcuts needs. */}
       <div
         ref={rootRef}
-        tabIndex={-1}
+        tabIndex={0}
+        role="application"
+        aria-label="Whiteboard"
         onPointerDownCapture={focusSelf}
         className={className ? `${styles.whiteboard} ${className}` : styles.whiteboard}
         style={{ ...themeVars(theme), ...style }}
@@ -305,7 +312,7 @@ export default function Whiteboard({ defaultContent = [], content, onChange, onS
               />
             </div>
             <div className={styles.zoombar}>
-              <ZoomBar zoom={camera.zoom} runCommand={runCommand} />
+              <ZoomBar zoom={camera.zoom} commands={commands} runCommand={runCommand} />
             </div>
           </div>
           {/* Last, so it paints above the other panels. The first surface handed

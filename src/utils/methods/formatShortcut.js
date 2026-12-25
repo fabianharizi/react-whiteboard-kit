@@ -30,3 +30,22 @@ export default function formatShortcut(shortcut) {
     .map(part => LABELS[part] ?? part[0].toUpperCase() + part.slice(1))
     .join("+")
 }
+
+// The same shortcut for `aria-keyshortcuts`, which wants KeyboardEvent key
+// names ("Control", "Meta", "Shift"), not display text like "Ctrl" or "Cmd".
+// Every binding is listed (space-separated), and `mod` expands to BOTH Control
+// and Meta, because the matcher accepts either on every platform. So what's
+// announced is what actually works, with no platform sniffing.
+const ARIA_KEYS = { ctrl: "Control", meta: "Meta", shift: "Shift", alt: "Alt", " ": "Space" }
+
+const ariaKey = (part) => ARIA_KEYS[part] ?? (part.length === 1 ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1))
+
+export function ariaShortcuts(shortcut) {
+  const combos = [shortcut].flat().filter(Boolean).flatMap(combo => {
+    const parts = combo.split("+")
+    return parts.includes("mod")
+      ? ["ctrl", "meta"].map(m => parts.map(p => p === "mod" ? m : p))
+      : [parts]
+  })
+  return combos.length ? combos.map(parts => parts.map(ariaKey).join("+")).join(" ") : undefined
+}
