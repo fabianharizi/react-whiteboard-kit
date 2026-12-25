@@ -67,6 +67,11 @@ export function createPointerSession() {
   // Two fingers own the camera (see useTouchGestures) until the last one lifts.
   let cameraClaimed = false;
 
+  // Iterates a copy: abandoning ends the gesture, which deletes from the Set.
+  const abandonAll = () => {
+    for (const abandon of [...abandoners]) abandon();
+  };
+
   return {
     // Does this click pair with the previous one? Consumes the pair when it
     // does, so a third click opens a fresh one rather than chaining.
@@ -95,15 +100,18 @@ export function createPointerSession() {
       if (abandon) abandoners.delete(abandon);
     },
 
+    // Cancel every gesture in flight, so none of them commits. Each tool hears
+    // onCancel and puts back whatever it showed or wrote. Used when something
+    // else takes over the press: a pinch, or a long press opening the menu.
+    abandonAll,
+
     // A second finger landed: the camera wins, and whatever the first finger
     // started is ABANDONED, not committed. Committing would leave a pinch's
     // stray rectangle or half-dragged shape behind, since the first finger was
     // already a gesture by the time the second arrived.
-    //
-    // Iterates a copy: abandoning ends the gesture, which deletes from the Set.
     claimCamera() {
       cameraClaimed = true;
-      for (const abandon of [...abandoners]) abandon();
+      abandonAll();
     },
     releaseCamera() { cameraClaimed = false },
     // While true, no pointer gesture may start.

@@ -21,7 +21,7 @@ That has a practical payoff: any element type you can render as a DOM node — a
 - **Connector lines** — an endpoint binds to a shape's edge and stays glued through move, resize and rotate. Straight, curved or elbow routing with arrowheads. Bindings resolve at read time, so moving a shape re-routes its lines with no write cascade.
 - **Undo / redo** — whole-snapshot history where writes coalesce by *which elements × which properties*, so one drag or one burst of typing is a single `Ctrl+Z`. Undo and redo stand down while a pointer gesture is in flight, so a drag can never be undone out from under itself.
 - **Command registry** — every verb declared once as `{ id, label, shortcut, enabled, run }`. Shortcuts, the zoom bar and the context menu all bind to the same declaration; no surface contains behavior.
-- **Context menu** — right-click, with different menus for empty canvas, a single element (keyed by element type) and a multi-selection. Nested submenus, viewport-edge flipping, keyboard navigation.
+- **Context menu** — right-click, or a long press with a finger, with different menus for empty canvas, a single element (keyed by element type) and a multi-selection. Nested submenus, viewport-edge flipping, keyboard navigation.
 - **Properties panel** — schema-driven live editing of the selected element's geometry and style, including a font picker and connector routing controls.
 - **Element types** — rectangle, oval, line, text, and freehand ink. Three geometry kinds behind them (corner-box, directed segment, point list), each owning its own bounds/translate/resize/rotate, so a new kind is a new file rather than an edit to every transform.
 - **Custom element types** — a type is a `defineElement({...})` definition: its component, geometry kind, property schema, create-defaults, toolbar tool and drag ghost. Register it through the `elementTypes` prop and it draws, selects, resizes, rotates, binds and previews like a built-in. All four drawing gestures (box, text, line, freehand) serve any type that asks for one, and connectors can bind to a type of any geometry kind. The sticky note in the demo is one, added with no engine edits.
@@ -181,14 +181,21 @@ Toward an engine other people can build on:
 
 The gesture model is Figma's: **one finger pans**, a tap selects, and dragging a selected element moves it. Double-tap an element to edit its text, including custom types that opt in. Which gesture a drag performs is decided by the *input*, not the device, so a desktop with a touchscreen still draws a marquee with its mouse, and a **stylus draws rather than pans** — a pen is a drawing instrument.
 
-**Two fingers move the camera**, whatever tool is active: pinch to zoom, drag to pan, with the canvas staying under your fingers. If one finger had already started something when the second landed, such as a drawing, a marquee or a drag, that gesture is cancelled and anything it moved goes back. A pinch that ends one finger at a time keeps panning with the last finger until it lifts.
+**Two fingers move the camera**, whatever tool is active: pinch to zoom, drag to pan, with the canvas staying under your fingers. If one finger had already started something when the second landed, such as a drawing, a marquee or a drag, that gesture is cancelled and anything it moved goes back. A pinch that ends one finger at a time keeps panning with the last finger until it lifts. On a phone the zoom bar is hidden, since pinching does its job, and a pinch that starts on the toolbar or panel zooms nothing rather than the page.
+
+**Editing text with a finger zooms the canvas, not the page.** iOS zooms the whole page when a text field takes focus with its text drawn under 16 pixels, and the board then blocks the pinch that would undo it. So when a finger opens an editor, the canvas first zooms in until the text reads 16 pixels on screen. As a backstop, hosts targeting iOS should add `maximum-scale=1` to their viewport tag, which stops the automatic focus zoom (iOS still lets users pinch the page itself):
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+```
 
 **Controls grow for a finger.** Where the primary pointer is coarse, the selection handles, endpoint and rotate grips, toolbar and zoom bar all take finger-sized hit areas, the bind radius a line endpoint snaps within widens, and the properties panel's inputs rise to 16 pixels so focusing one doesn't make Safari zoom the page. A mouse keeps the smaller chrome.
 
+**Long-press for the menu.** Holding a finger still for half a second opens the context menu, the same one a right-click opens, so delete, copy, cut, paste, duplicate, select all, undo and redo all work without a keyboard. Hover highlights only apply where something can actually hover, so a tapped button doesn't stay lit.
+
 Still missing, and being worked through in order:
 
-- **No marquee multi-select on touch**, since one finger now pans. Tap selects one element at a time.
-- **No commands without a keyboard.** Delete, copy, paste, undo and redo are keyboard-bound, and the context menu needs a right-click, so a tablet with no keyboard can draw and move but not delete.
+- **No marquee multi-select on touch**, since one finger pans. Tap selects one element; *Select all* in the long-press menu selects everything.
 - **The on-screen keyboard isn't accounted for.** Nothing scrolls an element being edited into view when the keyboard covers it, and the context menu positions itself against the full window rather than the part the keyboard leaves visible.
 
 ## Known limitations

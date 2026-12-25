@@ -53,8 +53,13 @@
   height: 100%;
   stroke-width: 1.5px;
 }
-.toolbar button:hover{
-  background-color: #0001;
+/* Hover styles only where something can hover. On touch, :hover sticks to
+   whatever was last tapped until the next tap elsewhere, so a tapped button
+   stayed highlighted as if it were still under a pointer. */
+@media (hover: hover){
+  .toolbar button:hover{
+    background-color: #0001;
+  }
 }
 .toolbar button.active{
   background-color: var(--wb-accent-soft, #6c6cff30);

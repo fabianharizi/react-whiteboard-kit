@@ -15,7 +15,7 @@ import UUID from "../methods/UUID";
 // Commands are verbs (fire-and-forget). Tools are modes and stay in toolset.js;
 // a command MAY activate a mode, never the reverse.
 
-export default function useCommands({ registry, selectedElements, getElement, addElements, deleteElements, camera, zoomTo, undo, redo, canUndo, canRedo, pointerSession }) {
+export default function useCommands({ registry, content, selectedElements, selectElements, getElement, addElements, deleteElements, camera, zoomTo, undo, redo, canUndo, canRedo, pointerSession }) {
   // Clipboard is copy/paste-internal state — it lives here, not in App.
   const clipboard = useRef(null);
 
@@ -166,9 +166,16 @@ export default function useCommands({ registry, selectedElements, getElement, ad
     // The context menu renders these greyed. Note useShortcuts preventDefaults a
     // matched combo even when disabled, so these keys are already the app's.
     //
-    // select-all is a one-liner when wanted: selectElements(content.map(el => el.uuid))
-    // — it just needs `content` + `selectElements` added to this hook's deps.
-    pending("select-all", "Select all", "mod+a"),
+    // Live since M5: with one finger panning, a touchscreen has no marquee, and
+    // this (from the long-press menu) is its one way to select more than one
+    // element. Selection is view state, so it writes no history.
+    {
+      id: "select-all",
+      label: "Select all",
+      shortcut: "mod+a",
+      enabled: () => content.length > 0,
+      run: () => selectElements(content.map(el => el.uuid)),
+    },
     // paste-here wants the world point under the cursor; spawnItems would need a
     // position parameter instead of its hardcoded +20 offset.
     pending("paste-here", "Paste here"),

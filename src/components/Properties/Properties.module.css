@@ -155,6 +155,7 @@
   color: #ffffff66;
   font-size: 11px;
   line-height: 1;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -302,17 +303,24 @@
   cursor: pointer;
   transition: 0.15s ease;
 }
-.iconButton:hover{
-  background-color: #ffffff1a;
-  color: var(--wb-panel-fg, #e8e8e8);
+/* Hover styles only where something can hover. On touch, :hover sticks to
+   whatever was last tapped until the next tap elsewhere, so a tapped button
+   stayed highlighted as if it were still under a pointer. */
+@media (hover: hover){
+  .iconButton:hover{
+    background-color: #ffffff1a;
+    color: var(--wb-panel-fg, #e8e8e8);
+  }
 }
 .iconButtonActive{
   background-color: var(--wb-accent, #6c6cff);
   color: #fff;
 }
-.iconButtonActive:hover{
-  background-color: var(--wb-accent, #6c6cff);
-  color: #fff;
+@media (hover: hover){
+  .iconButtonActive:hover{
+    background-color: var(--wb-accent, #6c6cff);
+    color: #fff;
+  }
 }
 
 /* Dropdown of drawn options (a native <select> can't render SVG) */
@@ -336,8 +344,10 @@
   cursor: pointer;
   transition: 0.2s ease;
 }
-.iconTrigger:hover{
-  border-color: #ffffff4d;
+@media (hover: hover){
+  .iconTrigger:hover{
+    border-color: #ffffff4d;
+  }
 }
 .iconTrigger[aria-expanded="true"]{
   border-color: var(--wb-accent, #6c6cff);
@@ -381,9 +391,11 @@
   cursor: pointer;
   transition: 0.15s ease;
 }
-.menuItem:hover{
-  background-color: #ffffff1a;
-  color: var(--wb-panel-fg, #e8e8e8);
+@media (hover: hover){
+  .menuItem:hover{
+    background-color: #ffffff1a;
+    color: var(--wb-panel-fg, #e8e8e8);
+  }
 }
 .menuItemActive{
   background-color: var(--wb-accent, #6c6cff);

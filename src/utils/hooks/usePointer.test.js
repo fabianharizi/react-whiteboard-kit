@@ -212,3 +212,16 @@ describe("camera claim (two-finger arbitration)", () => {
     expect(two.cameraClaimed()).toBe(false)
   })
 })
+
+describe("abandonAll", () => {
+  it("abandons every gesture in flight WITHOUT claiming the camera", () => {
+    const s = createPointerSession()
+    let calls = 0
+    const a = () => { calls += 1; s.endGesture(a) }
+    s.beginGesture(a)
+    s.abandonAll()
+    expect(calls).toBe(1)
+    expect(s.isIdle()).toBe(true)
+    expect(s.cameraClaimed()).toBe(false)
+  })
+})

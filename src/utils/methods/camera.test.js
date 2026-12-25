@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest"
 import {
   MIN_ZOOM, MAX_ZOOM, clampZoom,
-  toBoard, boardToWorld, clientToWorld, zoomAround,
+  toBoard, boardToWorld, clientToWorld, zoomAround, readableZoom,
 } from "./camera"
 
 // The bug this module exists to kill: client coordinates were treated as board
@@ -139,5 +139,30 @@ describe("zoomAround", () => {
     const before = cam(400, 300, 1)
     zoomAround(before, 10, 10, 4)
     expect(before).toEqual(cam(400, 300, 1))
+  })
+})
+
+describe("readableZoom", () => {
+  it("leaves the zoom alone when the text already reads 16px on screen", () => {
+    expect(readableZoom(16, 1)).toBe(1)
+    expect(readableZoom(14, 2)).toBe(2)
+  })
+
+  it("zooms in just enough for small text to reach 16px on screen", () => {
+    expect(readableZoom(16, 0.5)).toBe(1)
+    expect(readableZoom(14, 1) * 14).toBeCloseTo(16, 9)
+  })
+
+  it("never zooms out", () => {
+    expect(readableZoom(40, 3)).toBe(3)
+  })
+
+  it("stops at the camera's limit for tiny text", () => {
+    expect(readableZoom(0.5, 1)).toBe(MAX_ZOOM)
+  })
+
+  it("does nothing with an unreadable font size", () => {
+    expect(readableZoom(NaN, 0.7)).toBe(0.7)
+    expect(readableZoom(0, 0.7)).toBe(0.7)
   })
 })

@@ -53,3 +53,20 @@ export function zoomAround(camera, boardX, boardY, zoom) {
   const w = boardToWorld(boardX, boardY, camera)
   return { zoom: z, x: boardX - w.x * z, y: boardY - w.y * z }
 }
+
+// iOS zooms the whole PAGE when a text field takes focus with its text drawn
+// smaller than this, and on a whiteboard that's a trap: the board blocks the
+// pinch that would undo it (it pinches the canvas instead), so the page stays
+// zoomed in. What counts is the size on SCREEN, the element's font times the
+// canvas zoom, so a 16px text box is fine at 100% and triggers it at 80%.
+export const FOCUS_ZOOM_PX = 16
+
+// The canvas zoom at which text of `fontPx` (world px) reads at least
+// FOCUS_ZOOM_PX on screen: the current zoom if it already does, never less.
+// Zooming the CANVAS to that before the editor focuses gives iOS no reason to
+// zoom the page. Capped by MAX_ZOOM, so absurdly small text gets as close as
+// the camera allows rather than an impossible zoom.
+export function readableZoom(fontPx, zoom, minPx = FOCUS_ZOOM_PX) {
+  if (!(fontPx > 0)) return zoom
+  return Math.max(zoom, clampZoom(minPx / fontPx))
+}

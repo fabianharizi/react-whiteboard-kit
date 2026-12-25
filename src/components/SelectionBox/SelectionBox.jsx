@@ -103,8 +103,10 @@ function useBodyDrag(elements, zoom, updateElements, interactive, onActivate, se
     cursor: "move",
     // Double-clicking a lone selection activates it (text → edit in place).
     // Ambiguous for a group, so it only fires for a selection of one.
-    onDblClick: () => {
-      if (elements.length === 1) onActivate?.(elements[0].uuid)
+    // The input type goes along so the engine can tell a finger's edit (which
+    // has iOS's focus zoom to head off) from a mouse's.
+    onDblClick: (p) => {
+      if (elements.length === 1) onActivate?.(elements[0].uuid, p.pointerType)
     },
     onDown: () => {
       // Snapshots keep `type` so each member can be transformed by its own kind.

@@ -47,7 +47,29 @@
   height: 100%;
   overflow: hidden;
   font-family: var(--wb-font);
+
+  /* Nothing on a whiteboard is prose to be selected; a drag that highlights the
+     toolbar's labels or the grid is just noise. Safari, and therefore every iOS
+     browser, still only honours the prefixed property, which is why this did
+     nothing on phones until the prefix was added. The callout is iOS's
+     long-press menu (copy / look up), which has no business on a canvas. */
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
+
+  /* Scroll yes, pinch-zoom no, anywhere on the whiteboard: the panel and the
+     toolbar scroll, but a pinch that starts on them must not zoom the host page
+     instead of the canvas. The board itself is stricter (`none`). */
+  touch-action: pan-x pan-y;
+}
+
+/* ...except where you type. Text-entry controls need selection for the caret
+   and for select-all, and iOS can refuse to edit a field inside an unselectable
+   ancestor at all. Covers the panel's inputs and any custom type's editor; the
+   built-in editors also say so themselves. */
+.whiteboard :is(input, textarea, [contenteditable="true"]) {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* The root is focusable (tabIndex -1) only so keyboard shortcuts can scope to it
@@ -152,5 +174,26 @@
     right: 16px;
     left: 16px;
     bottom: 150px;
+  }
+}
+
+/* Phones: pinch zooms now, so the zoom bar is a second way to do something the
+   fingers already do, and the space is worth more. Narrow AND coarse, so a
+   narrow desktop window, which can't pinch, keeps it. Its commands survive: the
+   shortcuts and the context menu still reach them. After the narrow block on
+   purpose, so these win at equal specificity. */
+@media (max-width: 720px) and (pointer: coarse) {
+  .whiteboard .zoombar {
+    display: none;
+  }
+
+  /* Row 1, or the empty zoom bar row would still cost a grid gap above it. */
+  .whiteboard .toolbar {
+    grid-row: 1;
+  }
+
+  /* The dock is one bar tall now: 16px inset + a 38px toolbar + its chrome. */
+  .whiteboard .properties {
+    bottom: 90px;
   }
 }

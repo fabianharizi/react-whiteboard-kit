@@ -47,6 +47,7 @@
      own text out from the top, so `vertical` doesn't apply mid-edit — the text
      jumps back into alignment when the session closes. */
   align-content: stretch;
+  -webkit-user-select: text;
   user-select: text;
 }
 
@@ -69,5 +70,6 @@
   resize: none;
   overflow: hidden;
   cursor: text;
+  -webkit-user-select: text;
   user-select: text;
 }

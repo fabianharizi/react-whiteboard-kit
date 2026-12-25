@@ -47,11 +47,19 @@
   cursor: pointer;
   transition: 0.15s ease;
 }
-.item:hover:not(:disabled),
 .item:focus-visible:not(:disabled){
   background-color: #ffffff1a;
   color: var(--wb-panel-fg, #e8e8e8);
   outline: none;
+}
+/* Hover styles only where something can hover. On touch, :hover sticks to
+   whatever was last tapped until the next tap elsewhere, so a tapped button
+   stayed highlighted as if it were still under a pointer. */
+@media (hover: hover){
+  .item:hover:not(:disabled){
+    background-color: #ffffff1a;
+    color: var(--wb-panel-fg, #e8e8e8);
+  }
 }
 
 /* Unavailable, not absent: the row keeps its place so a menu's shape doesn't
@@ -63,10 +71,15 @@
 
 /* Destructive verbs earn the warning colour only on hover — a permanently red
    row shouts. */
-.danger:hover:not(:disabled),
 .danger:focus-visible:not(:disabled){
   background-color: #ff5f56;
   color: #fff;
+}
+@media (hover: hover){
+  .danger:hover:not(:disabled){
+    background-color: #ff5f56;
+    color: #fff;
+  }
 }
 
 .label{
@@ -93,9 +106,11 @@
 .chevron{
   margin-right: -2px;
 }
-.item:hover:not(:disabled) .icon,
-.item:hover:not(:disabled) .chevron{
-  color: var(--wb-panel-fg, #e8e8e8);
+@media (hover: hover){
+  .item:hover:not(:disabled) .icon,
+  .item:hover:not(:disabled) .chevron{
+    color: var(--wb-panel-fg, #e8e8e8);
+  }
 }
 
 .divider{

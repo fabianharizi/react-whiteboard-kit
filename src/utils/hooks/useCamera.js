@@ -61,6 +61,12 @@ export default function useCamera(boardRef) {
     setCamera(cam => pinchCamera(cam, from.map(board), to.map(board)));
   };
 
+  // Absolute zoom, anchored at a CLIENT point.
+  const zoomToAt = (clientX, clientY, zoom) => {
+    const rect = boardRect();
+    setCamera(cam => zoomAround(cam, clientX - rect.left, clientY - rect.top, zoom));
+  };
+
   // Absolute zoom, anchored at the board's centre (buttons / shortcuts / reset).
   // offsetWidth/Height are already board-space, so they need no conversion.
   const zoomTo = (zoom) => {
@@ -105,6 +111,7 @@ export default function useCamera(boardRef) {
     "camera": camera,
     "panBy": panBy,
     "pinchBy": pinchBy,
+    "zoomToAt": zoomToAt,
     "zoomTo": zoomTo,
     "toWorld": toWorld
   };

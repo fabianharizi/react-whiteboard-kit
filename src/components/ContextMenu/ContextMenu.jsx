@@ -156,10 +156,14 @@ function SubmenuRow({ entry, byId, onChoose }) {
   }, [open])
 
   return (
+    // Hover opens it only for a pointer that really hovers. A finger "enters"
+    // as it lands and "leaves" as it lifts, so on touch the dwell would close
+    // the submenu straight after the tap opened it. There, the button's
+    // onClick toggle is the whole interaction.
     <li
       role="none"
-      onPointerEnter={() => dwell(() => setOpen(true))}
-      onPointerLeave={() => dwell(() => setOpen(false))}
+      onPointerEnter={(e) => { if (e.pointerType !== "touch") dwell(() => setOpen(true)) }}
+      onPointerLeave={(e) => { if (e.pointerType !== "touch") dwell(() => setOpen(false)) }}
     >
       <button
         type="button"

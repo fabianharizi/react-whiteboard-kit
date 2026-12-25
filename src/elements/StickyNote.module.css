@@ -44,5 +44,6 @@
   resize: none;
   overflow: hidden;
   cursor: text;
+  -webkit-user-select: text;
   user-select: text;
 }

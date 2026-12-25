@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPointerSession } from './utils/hooks/usePointer';
+import { createPointerSession, pansOnDrag } from './utils/hooks/usePointer';
+import { readableZoom } from './utils/methods/camera';
 import { FontsProvider } from './utils/hooks/useFonts';
 import { createFontSet, SYSTEM_FONTS } from './utils/methods/fonts';
 import styles from './Whiteboard.module.css';
@@ -120,18 +121,40 @@ export default function Whiteboard({ defaultContent = [], content, onChange, onS
   // `onChange` fires from useContent on internal edits only (never on the
   // controlled reconciliation), so external changes don't echo back.
   const {content: liveContent, selectedElements, getElement, addElements, selectElements, updateElements, deleteElements, undo, redo, canUndo, canRedo} = useContent(registry, content ?? defaultContent, content, onChange, onSelectionChange);
-  const {camera, panBy, pinchBy, zoomTo, toWorld} = useCamera(boardRef);
+  const {camera, panBy, pinchBy, zoomTo, zoomToAt, toWorld} = useCamera(boardRef);
   useTouchGestures(boardRef, { panBy, pinchBy }, pointerSession);
   const {preview, enablePreview, disablePreview} = usePreview();
 
   // uuid of the element being edited in place, or null. Only text elements are
   // editable — SelectionBox reports the double-click, this decides what it means.
   const [editingElement, setEditingElement] = useState(null);
-  const startEditing = (uuid) => {
+  const startEditing = (uuid, pointerType) => {
     // Editability is a property of the TYPE, declared by its `editing` facet.
     // This used to read `type === "text"`, which is why the sticky-note example
     // ignored a double-click even though holding text is its whole purpose.
-    if (registry.editPropertyOf(getElement(uuid))) setEditingElement(uuid);
+    if (!registry.editPropertyOf(getElement(uuid))) return;
+
+    // A finger opening an editor on small-looking text: zoom the CANVAS until it
+    // reads 16px on screen, or iOS zooms the page when the editor focuses and
+    // the board then blocks the pinch that would undo it (see readableZoom).
+    // Done here, in the same handler that opens the session, so the new camera
+    // and the editor commit in ONE render, before the editor's focus effect.
+    //
+    // The size is read off the element's own rendered node, which is what the
+    // editor inherits, so any type with an editor gets this without declaring
+    // its font anywhere. Touch only: a mouse user didn't ask to be zoomed.
+    if (pansOnDrag(pointerType)) {
+      const node = boardRef.current?.querySelector(`[data-uuid="${CSS.escape(uuid)}"]`);
+      if (node) {
+        const zoom = readableZoom(parseFloat(getComputedStyle(node).fontSize), camera.zoom);
+        if (zoom > camera.zoom) {
+          const r = node.getBoundingClientRect();
+          zoomToAt(r.left + r.width / 2, r.top + r.height / 2, zoom);
+        }
+      }
+    }
+
+    setEditingElement(uuid);
   };
 
   // A session is only live while its element is still the selection. Clicking
@@ -150,14 +173,15 @@ export default function Whiteboard({ defaultContent = [], content, onChange, onS
 
   // The command registry: every app verb declared once, consumed by shortcuts,
   // ZoomBar and the context menu.
-  const {commands, runCommand} = useCommands({ registry, selectedElements, getElement, addElements, deleteElements, camera, zoomTo, undo, redo, canUndo, canRedo, pointerSession });
+  const {commands, runCommand} = useCommands({ registry, content: liveContent, selectedElements, selectElements, getElement, addElements, deleteElements, camera, zoomTo, undo, redo, canUndo, canRedo, pointerSession });
 
-  // Right-click: decides which menu the click means (and selects under the
-  // cursor when needed).
+  // Right-click, or a long press with a finger: decides which menu it means
+  // (and selects under the pointer when needed). The session lets a long press
+  // cancel the tap or pan its finger had already started.
   const {contextMenu, closeContextMenu} = useContextMenu(boardRef, {
     selectionActive: SELECTION_TOOLS.includes(activeTool),
     selectedElements, selectElements, getElement, toWorld,
-  });
+  }, pointerSession);
 
   useEffect(() => {
     if (selectedElements.length && !SELECTION_TOOLS.includes(activeTool)) selectElements([]);
@@ -195,6 +219,25 @@ export default function Whiteboard({ defaultContent = [], content, onChange, onS
       "[react-whiteboard-kit] Stylesheet not loaded — the canvas will render unpositioned.\n" +
       '  Add:  import "react-whiteboard-kit/style.css"'
     );
+  }, []);
+
+  // No browser page-zoom from a pinch that starts on the whiteboard's chrome
+  // (toolbar, panel). The board already refuses it with `touch-action: none`,
+  // and the root's `touch-action: pan-x pan-y` covers the rest everywhere that
+  // honours it. WebKit (Safari, and so every browser on iOS) has historically
+  // let a pinch through anyway, but it raises its own non-standard `gesture*`
+  // events first, and cancelling those is what reliably stops it. Elsewhere
+  // they never fire, so this is inert. Scoped to the root: the host page keeps
+  // its own zoom.
+  useEffect(() => {
+    const root = rootRef.current;
+    const block = (e) => e.preventDefault();
+    root.addEventListener("gesturestart", block);
+    root.addEventListener("gesturechange", block);
+    return () => {
+      root.removeEventListener("gesturestart", block);
+      root.removeEventListener("gesturechange", block);
+    };
   }, []);
 
   // Focus the instance so its shortcuts fire here — but not when the user is
