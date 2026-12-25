@@ -14,6 +14,7 @@ import ContextMenu from './components/ContextMenu/ContextMenu';
 import useContent from './utils/hooks/useContent';
 import useCamera from './utils/hooks/useCamera';
 import useTouchGestures from './utils/hooks/useTouchGestures';
+import useKeepInView from './utils/hooks/useKeepInView';
 import usePreview from './utils/hooks/usePreview';
 import useSelectTool from './utils/tools/useSelectTool';
 import useMoveTool from './utils/tools/useMoveTool';
@@ -163,6 +164,9 @@ export default function Whiteboard({ defaultContent = [], content, onChange, onS
   const editing = editingElement && selectedElements.includes(editingElement)
     ? editingElement
     : null;
+
+  // ...and the on-screen keyboard mustn't hide it.
+  useKeepInView(boardRef, editing, panBy);
 
   // One definition of "what would a line endpoint bind to at this world point",
   // shared by both binding gestures (drawing a line, dragging an endpoint), so

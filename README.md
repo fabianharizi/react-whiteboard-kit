@@ -189,14 +189,15 @@ The gesture model is Figma's: **one finger pans**, a tap selects, and dragging a
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 ```
 
+**The on-screen keyboard is accounted for.** When it opens over the element being edited, the canvas pans just enough to bring the element back into the part of the screen the keyboard leaves. The context menu fits itself into that part too.
+
 **Controls grow for a finger.** Where the primary pointer is coarse, the selection handles, endpoint and rotate grips, toolbar and zoom bar all take finger-sized hit areas, the bind radius a line endpoint snaps within widens, and the properties panel's inputs rise to 16 pixels so focusing one doesn't make Safari zoom the page. A mouse keeps the smaller chrome.
 
 **Long-press for the menu.** Holding a finger still for half a second opens the context menu, the same one a right-click opens, so delete, copy, cut, paste, duplicate, select all, undo and redo all work without a keyboard. Hover highlights only apply where something can actually hover, so a tapped button doesn't stay lit.
 
-Still missing, and being worked through in order:
+Still missing:
 
 - **No marquee multi-select on touch**, since one finger pans. Tap selects one element; *Select all* in the long-press menu selects everything.
-- **The on-screen keyboard isn't accounted for.** Nothing scrolls an element being edited into view when the keyboard covers it, and the context menu positions itself against the full window rather than the part the keyboard leaves visible.
 
 ## Known limitations
 

@@ -3,6 +3,8 @@ import { ChevronRight } from "lucide-react"
 import styles from "./ContextMenu.module.css"
 import { menuFor } from "../../utils/menus/contextMenus"
 import formatShortcut from "../../utils/methods/formatShortcut"
+import { visibleRect } from "../../utils/methods/viewport"
+import { placePanel } from "./placement"
 
 // The right-click menu. Dumb by design: it renders whatever the command
 // registry declares (label, shortcut hint, enabled) and dispatches by id — it
@@ -12,9 +14,6 @@ import formatShortcut from "../../utils/methods/formatShortcut"
 // Panels are recursive — a submenu is this same component one level down — so
 // nesting depth costs nothing.
 
-// Keep panels this far off the viewport edge.
-const MARGIN = 8
-
 // Hover dwell before a submenu opens or closes. The CLOSING delay is the
 // important one: a diagonal path from a parent item to its child panel clips a
 // sibling row, and without the delay that dismisses the thing being reached for.
@@ -23,10 +22,11 @@ const HOVER_MS = 120
 // Panels are `position: fixed`, so these are viewport coords — the same space
 // the contextmenu event reports and the board is measured in.
 //
-// A panel renders hidden for one pass, measures itself, then places itself:
-// `x`/`y` if it fits, otherwise flipped to `flipX`/`flipY` (the cursor's or the
-// parent item's other side). One frame of a menu in the wrong corner is very
-// visible, so the correction happens in useLayoutEffect, before paint.
+// A panel renders hidden for one pass, measures itself, then places itself
+// (placement.js has the rules) inside the VISIBLE area, so a menu opened while
+// the on-screen keyboard is up doesn't land behind it. One frame of a menu in
+// the wrong corner is very visible, so the correction happens in
+// useLayoutEffect, before paint.
 function usePlacement(ref, want) {
   const [pos, setPos] = useState(null)
 
@@ -34,16 +34,13 @@ function usePlacement(ref, want) {
     const el = ref.current
     if (!el) return
     const { width, height } = el.getBoundingClientRect()
-
-    const fitsRight = want.x + width <= window.innerWidth - MARGIN
-    const fitsBelow = want.y + height <= window.innerHeight - MARGIN
-
-    const clamp = (v, size, limit) => Math.max(MARGIN, Math.min(v, limit - size - MARGIN))
-
-    setPos({
-      x: clamp(fitsRight ? want.x : want.flipX - width, width, window.innerWidth),
-      y: clamp(fitsBelow ? want.y : want.flipY - height, height, window.innerHeight),
-    })
+    // Fields, not `want` itself: the caller builds a fresh object every render,
+    // and these four are what placement depends on.
+    setPos(placePanel(
+      { x: want.x, y: want.y, flipX: want.flipX, flipY: want.flipY },
+      { width, height },
+      visibleRect()
+    ))
   }, [ref, want.x, want.y, want.flipX, want.flipY])
 
   return pos

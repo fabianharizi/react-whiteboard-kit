@@ -159,10 +159,15 @@ export default function useContextMenu(boardRef, { selectionActive, selectedElem
     window.addEventListener("wheel", onWheel, { capture: true });
     window.addEventListener("blur", onWheel);
     window.addEventListener("resize", onWheel);
+    // The keyboard opening or closing resizes the VISIBLE area without
+    // resizing the window, so a menu placed for the old one could end up
+    // behind the keyboard.
+    window.visualViewport?.addEventListener("resize", onWheel);
     return () => {
       window.removeEventListener("wheel", onWheel, { capture: true });
       window.removeEventListener("blur", onWheel);
       window.removeEventListener("resize", onWheel);
+      window.visualViewport?.removeEventListener("resize", onWheel);
     };
   }, [contextMenu]);
 
